@@ -226,3 +226,17 @@ Actionsの手動実行で最新状態から再試行できます。
 - [VitePressのGitHub Pages公開](https://vitepress.dev/guide/deploy)
 - [GitHubのrepository_dispatchと必要な権限](https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event)
 - [GitHubのワークフロー起動とGITHUB_TOKEN](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow)
+
+## 単語帳
+
+原本Wikiの`09_暗記/`にある分野別Markdownを、既存の同期で取り込みます。`00_`は公開せず、`01_暗記の使い方.md`を入口、`02_`以降を問題ファイルとして扱います。初回は`04_JavaScript.md`の5問です。原本の問題と答えだけを編集し、`docs/`や生成データを手で直さないでください。
+
+問題の書式・固定IDの管理は原本の`09_暗記/00_暗記整理マップ.md`を正本とします。H2に`JS-001`などの固定ID、H3に「問題」「答え」、必要な場合だけ「参照」を置きます。追加には新しいIDを使い、修正・並び替えではIDを保ち、削除したIDは再利用しません。公開外の記事への参照はリンクとして有効にしません。
+
+`.vitepress/flashcards.data.js`がMarkdownを読み、`flashcards.mjs`で書式・ID重複を検査して表示データを生成します。`theme/Flashcards.vue`と`flashcard-state.mjs`がカード・出題順・未習得のみ・進捗を扱います。新しい依存ライブラリは追加していません。
+
+学習履歴は閲覧者の同じオリジン・ブラウザのlocalStorageへ`sw428.wiki.flashcards.v1`というキーで保存し、原本やGitHubには送信しません。固定IDごとのtrueは習得済み、falseは未習得、記録なしは未回答です。「未習得のみ」には未回答も含みます。別端末への自動同期はなく、サイトデータを削除すると履歴も消えます。保存できない場合は案内を出し、その画面の間だけ学習を続けられます。
+
+`npm.cmd test`で書式・履歴・並び替え・追加削除・同期・保存失敗を検査し、`npm.cmd run build -- --base /Wiki-Site/`で公開用ビルドを検査します。2026-11-27の38テストと224ページのビルドは正常です。接続できるブラウザがなかったため、PC・スマートフォンの実画面表示と操作による保存復元は未確認です。
+
+公開画像は`07_画像/img/html-css/`を許可対象に含めます。SVG内のPNGは、image要素のbase64データとPNGシグネチャが一致する場合だけローカル埋め込みとして扱い、外部参照・SVG形式のデータURL・実行要素は引き続き拒否します。画像の自動テストはtests/fixturesの固定資料で行い、生成済みdocsの状態に依存させません。

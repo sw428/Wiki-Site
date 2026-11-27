@@ -83,6 +83,24 @@ describe('one-way sync', () => {
     write('img/図.svg', '<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="paint"/></defs><rect style="fill:url(\'#paint\')"/></svg>')
     assert.deepEqual(sync().errors, [])
   })
+  test('SVG permits local embedded PNG only on image elements and keeps other references blocked', () => {
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6nFAAAAAASUVORK5CYII='
+    for (const attribute of ['href', 'xlink:href']) {
+      write('img/図.svg', `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><image ${attribute}="${png}"/></svg>`)
+      assert.deepEqual(sync().errors, [])
+    }
+    for (const [tag, url] of [
+      ['image', 'data:image/svg+xml;base64,PHN2Zz48c2NyaXB0Lz48L3N2Zz4='],
+      ['image', 'data:image/png;base64,PHNjcmlwdC8+'],
+      ['image', 'data:image/png;base64,INVALID!'],
+      ['a', png], ['image', 'https://example.com/a.png']
+    ]) {
+      write('img/図.svg', `<svg xmlns="http://www.w3.org/2000/svg"><${tag} href="${url}"/></svg>`)
+      assert.equal(sync().errors[0]?.kind, 'external-svg-reference')
+    }
+    write('img/図.svg', `<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/png;base64,${'A'.repeat(1000)}"/></svg>`)
+    assert.ok(sync().errors[0].target.length <= 241)
+  })
   test('SVG script, external reference and invalid XML are rejected', () => {
     write('img/図.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script><image href="https://example.com/image.png"/></svg>')
     assert.deepEqual(new Set(sync().errors.map(e => e.kind)), new Set(['active-svg', 'external-svg-reference']))

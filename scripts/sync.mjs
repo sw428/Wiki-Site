@@ -32,6 +32,13 @@ export function blocked(rel, policy) {
     || policy.exclude.some(x => rel === x || rel.startsWith(x.replace(/\/$/, '') + '/'))
 }
 export const allowed = (rel, roots, policy) => !blocked(rel, policy) && roots.some(x => rel.startsWith(x.replace(/\/$/, '') + '/'))
+function embeddedPng(tag, value) {
+  if (tag !== 'image') return false
+  const match = /^data:image\/png;base64,((?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?)$/i.exec(value)
+  if (!match) return false
+  const bytes = Buffer.from(match[1], 'base64')
+  return bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+}
 export function walkHtml(node, fn) {
   if (node.tagName) fn(node, Object.fromEntries((node.attrs || []).map(a => [a.name, a.value])))
   for (const child of node.childNodes || []) walkHtml(child, fn)
@@ -150,7 +157,7 @@ export function synchronize(sourceInput, rootInput = ROOT, { quiet = false } = {
     parser.on('opentag', tag => {
       const attrs = Object.values(tag.attributes)
       if (['script', 'foreignObject'].includes(tag.local) || attrs.some(a => a.local.toLowerCase().startsWith('on'))) errors.push({ page: rel, kind: 'active-svg', target: tag.local })
-      for (const a of attrs) if (a.local === 'href' && a.value && !a.value.startsWith('#')) errors.push({ page: rel, kind: 'external-svg-reference', target: a.value })
+      for (const a of attrs) if (a.local === 'href' && a.value && !a.value.startsWith('#') && !embeddedPng(tag.local, a.value)) errors.push({ page: rel, kind: 'external-svg-reference', target: a.value.length > 240 ? a.value.slice(0, 240) + '…' : a.value })
     })
     const text = data.toString('utf8')
     parser.write(text).close()

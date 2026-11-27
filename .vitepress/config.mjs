@@ -1,3 +1,4 @@
+import { isDeckPath } from './flashcards.mjs'
 import { defineConfig } from 'vitepress'
 import { readFileSync, mkdirSync, copyFileSync } from 'node:fs'
 import path from 'node:path'
@@ -45,6 +46,11 @@ export default defineConfig({
     resolve: { alias: [{ find: './VPSidebarGroup.vue', replacement: path.join(root, '.vitepress/theme/SidebarGroup.vue') }] }
   },
   transformPageData(page) {
+    if (isDeckPath(page.relativePath)) {
+      page.frontmatter.layout = 'flashcards'
+      page.frontmatter.sidebar = false
+      page.frontmatter.outline = false
+    }
     page.title = displayTitle(page.title)
     if (page.frontmatter.title) page.frontmatter.title = displayTitle(page.frontmatter.title)
   },
@@ -70,7 +76,7 @@ export default defineConfig({
   themeConfig: {
     siteTitle: 'Web制作・学習Wiki',
     sidebar: makeSidebar(),
-    nav: [{ text: 'ホーム', link: '/' }],
+    nav: [{ text: 'ホーム', link: '/' }, { text: '暗記', link: '/09_暗記/01_暗記の使い方.html' }],
     outline: { level: [2, 3], label: 'このページの目次' },
     docFooter: { prev: '前の記事', next: '次の記事' },
     sidebarMenuLabel: '記事を選ぶ',

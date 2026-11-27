@@ -4,13 +4,15 @@
     "01_導入/01_HTML・CSS",
     "02_基礎/01_HTML・CSS",
     "02_基礎/12_Figma",
-    "03_詳細/01_HTML・CSS"
+    "03_詳細/01_HTML・CSS",
+    "09_暗記"
   ],
   "reference_roots": [
     "05_参照"
   ],
   "asset_roots": [
-    "img/html-css"
+    "img/html-css",
+    "07_画像/img/html-css"
   ],
   "asset_extensions": [
     ".svg",

@@ -8,6 +8,10 @@ import { animationInfo } from '../.vitepress/animation-info.mjs'
 import { animatedImages } from '../.vitepress/animated-images.mjs'
 import { createAnimationClock } from '../.vitepress/theme/animation-clock.mjs'
 import { ROOT } from '../scripts/sync.mjs'
+const FIXTURES = path.join(ROOT, 'tests/fixtures')
+const fixtureManifest = { files: Object.fromEntries([
+  '02_09_02_列を2本にする.svg', '01_05_07_上下の負のmargin_上下指定.svg'
+].map(name => ['07_画像/img/html-css/' + name, {}])) }
 
 test('remove article prefixes without losing meaningful numbers or changing anchors', () => {
   for (const title of ['01_題名', '04\\_題名', '⑦ 題名', '㊿ 題名', '01. 題名']) assert.equal(displayTitle(title), '題名')
@@ -23,15 +27,15 @@ test('remove article prefixes without losing meaningful numbers or changing anch
 })
 
 test('derive readable stops from CSS captions and SMIL geometry', () => {
-  const source = fs.readFileSync(path.join(ROOT, 'docs/img/html-css/02_09_02_列を2本にする.svg'), 'utf8')
+  const source = fs.readFileSync(path.join(FIXTURES, 'docs/07_画像/img/html-css/02_09_02_列を2本にする.svg'), 'utf8')
   assert.deepEqual(animationInfo(source), { duration: 22, steps: [0, 11.25, 16.75] })
-  const margin = fs.readFileSync(path.join(ROOT, 'docs/img/html-css/01_05_07_上下の負のmargin_上下指定.svg'), 'utf8')
+  const margin = fs.readFileSync(path.join(FIXTURES, 'docs/07_画像/img/html-css/01_05_07_上下の負のmargin_上下指定.svg'), 'utf8')
   assert.deepEqual(animationInfo(margin), { duration: 31.5, steps: [0.5, 6.5, 10.5, 16, 23.5] })
   assert.equal(animationInfo('<svg><rect width="10"/></svg>'), null)
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'sync-manifest.json')))
+  const manifest = fixtureManifest
   let count = 0
   for (const rel of Object.keys(manifest.files).filter(p => p.endsWith('.svg'))) {
-    const info = animationInfo(fs.readFileSync(path.join(ROOT, 'docs', rel), 'utf8'))
+    const info = animationInfo(fs.readFileSync(path.join(FIXTURES, 'docs', rel), 'utf8'))
     if (!info) continue
     count++
     assert.ok(info.steps.length >= 2, rel)
@@ -41,17 +45,17 @@ test('derive readable stops from CSS captions and SMIL geometry', () => {
 })
 
 test('enhance only animated image references while keeping VitePress asset processing', () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'sync-manifest.json')))
-  const md = new MarkdownIt().use(animatedImages, manifest, ROOT)
-  const html = md.render('![図](../img/html-css/02_09_02_列を2本にする.svg)\n\n![静止図](../img/static.svg)', { relativePath: 'articles/test.md' })
+  const manifest = fixtureManifest
+  const md = new MarkdownIt().use(animatedImages, manifest, FIXTURES)
+  const html = md.render('![図](../07_画像/img/html-css/02_09_02_列を2本にする.svg)\n\n![静止図](../img/static.svg)', { relativePath: 'articles/test.md' })
   assert.match(html, /<AnimationPlayer :duration="22" :steps="\[0,11\.25,16\.75\]">/)
   assert.match(html, /<img src="[^"]+" alt="図">/)
   assert.equal((html.match(/<AnimationPlayer/g) || []).length, 1)
   assert.match(html, /<img src="..\/img\/static.svg" alt="静止図">/)
-  const linked = md.render('[比較図](../img/html-css/02_09_02_列を2本にする.svg)', { relativePath: 'articles/test.md' })
+  const linked = md.render('[比較図](../07_画像/img/html-css/02_09_02_列を2本にする.svg)', { relativePath: 'articles/test.md' })
   assert.match(linked, /<a href=/)
   assert.match(linked, /<AnimationPlayer/)
-  const repeated = md.render('[比較図](../img/html-css/02_09_02_列を2本にする.svg)\n\n![図](../img/html-css/02_09_02_列を2本にする.svg)', { relativePath: 'articles/test.md' })
+  const repeated = md.render('[比較図](../07_画像/img/html-css/02_09_02_列を2本にする.svg)\n\n![図](../07_画像/img/html-css/02_09_02_列を2本にする.svg)', { relativePath: 'articles/test.md' })
   assert.equal((repeated.match(/<AnimationPlayer/g) || []).length, 1)
 })
 
