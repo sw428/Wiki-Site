@@ -58,6 +58,7 @@ onUnmounted(() => window.removeEventListener('storage', storageChanged))
     <p v-if="!ready" class="loading" role="status">学習履歴を読み込んでいます。</p>
     <template v-else-if="study.current">
       <div class="position"><span>{{ study.index + 1 }} / {{ study.order.length }} 問</span><span>{{ currentStatus }}</span></div>
+      <p v-if="study.current.level !== null" class="chunk">チャンクレベル {{ study.current.level }}</p>
       <div class="card">
         <button ref="question" type="button" class="question" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
           @click="study.revealed = !study.revealed">
@@ -77,6 +78,7 @@ onUnmounted(() => window.removeEventListener('storage', storageChanged))
           </div>
         </div>
       </div>
+      <p v-if="study.revealed && study.current.dependsOn?.length" class="dependencies">形成に利用する下位チャンク：{{ study.current.dependsOn.join('、') }}</p>
       <div v-if="study.revealed && study.current.referenceHtml" class="references" v-html="study.current.referenceHtml" />
       <div class="navigation">
         <button type="button" @click="study.move(-1)">前の問題</button>
@@ -117,6 +119,8 @@ progress::-moz-progress-bar { background: var(--vp-c-brand-1); }
 .options label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 input { width: 18px; height: 18px; accent-color: var(--vp-c-brand-1); }
 .position { display: flex; justify-content: space-between; gap: 12px; color: var(--vp-c-text-2); font-size: 14px; margin-bottom: 10px; }
+.chunk, .dependencies { margin: 12px 0; font-size: 14px; color: var(--vp-c-text-2); overflow-wrap: anywhere; }
+.answer :deep(img) { display: block; max-width: 100%; height: auto; margin: 16px 0; }
 .card { border: 1px solid var(--vp-c-divider); border-radius: 16px; overflow: hidden; background: var(--vp-c-bg); }
 button { font: inherit; color: var(--vp-c-text-1); cursor: pointer; border: 1px solid var(--vp-c-divider); border-radius: 8px; padding: 10px 18px; background: var(--vp-c-bg); min-height: 44px; }
 button:hover:not(:disabled) { background: var(--vp-c-bg-soft); }

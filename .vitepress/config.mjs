@@ -1,4 +1,4 @@
-import { isDeckPath } from './flashcards.mjs'
+import { isDeckPath, deckAssets } from './flashcards.mjs'
 import { defineConfig } from 'vitepress'
 import { readFileSync, mkdirSync, copyFileSync } from 'node:fs'
 import path from 'node:path'
@@ -57,7 +57,11 @@ export default defineConfig({
   cleanUrls: false,
   ignoreDeadLinks: false,
   buildEnd(config) {
-    for (const rel of manifest.linked_assets || []) {
+    const documents = Object.keys(manifest.files).filter(isDeckPath).map(rel => ({
+      path: rel, source: readFileSync(path.join(root, 'docs', rel), 'utf8')
+    }))
+    const assets = new Set([...(manifest.linked_assets || []), ...deckAssets(documents, manifest)])
+    for (const rel of assets) {
       const target = path.join(config.outDir, rel)
       mkdirSync(path.dirname(target), { recursive: true })
       copyFileSync(path.join(root, 'docs', rel), target)

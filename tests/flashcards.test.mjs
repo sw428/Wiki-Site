@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { parseDeck, buildDecks, isDeckPath } from '../.vitepress/flashcards.mjs'
+import { parseDeck, buildDecks, isDeckPath, deckAssets } from '../.vitepress/flashcards.mjs'
 import { createStudy, loadHistory, saveHistory, storageKey } from '../.vitepress/theme/flashcard-state.mjs'
 import { ROOT, inside, synchronize } from '../scripts/sync.mjs'
 
@@ -128,4 +128,60 @@ test('one-way sync reflects card edits, additions, reordering and removal withou
     assert.ok(inside(fs.realpathSync(base), local) && base !== local)
     fs.rmSync(base, { recursive: true, force: true })
   }
+})
+
+const chunk = (id, level, lower = '', answer = '答え') => card(id, '問題', answer) + '\n### チャンクレベル\n' + level + (lower ? '\n### 下位チャンク\n' + lower : '') + '\n'
+
+test('chunk metadata is optional and existing question, answer and history stay intact', () => {
+  const legacy = parseDeck(source, file)
+  const revised = parseDeck('# JS\n' + card('JS-001') + '\n### チャンクレベル\n1\n' + card('JS-002'), file)
+  assert.equal(legacy.cards[0].level, null)
+  assert.deepEqual(legacy.cards[0].dependsOn, [])
+  assert.equal(revised.cards[0].question, legacy.cards[0].question)
+  assert.equal(revised.cards[0].answer, legacy.cards[0].answer)
+  const study = createStudy(legacy.cards, { 'JS-001': true, 'JS-002': false })
+  study.setCards(revised.cards)
+  assert.deepEqual(study.history, { 'JS-001': true, 'JS-002': false })
+  assert.equal(study.knownCount, 1)
+})
+
+test('chunks may reuse lower levels across subjects without forcing adjacent levels or study order', () => {
+  const cssFile = '09_暗記/03_CSS.md'
+  const docs = [{ path: file, source: '# JS\n' + chunk('JS-001', 1) }, { path: cssFile, source: '# CSS\n' + chunk('CSS-001', 21, 'JS-001') }]
+  const result = buildDecks(docs, { files: { [file]: {}, [cssFile]: {} } })
+  assert.equal(result[1].cards[0].level, 21)
+  assert.deepEqual(result[1].cards[0].dependsOn, ['JS-001'])
+  const study = createStudy(result[1].cards)
+  assert.equal(study.current.id, 'CSS-001')
+})
+
+test('invalid chunk levels and duplicate, missing or non-lower dependencies stop generation', () => {
+  for (const level of ['0', '-1', '1.5', 'text', '']) assert.throws(() => parseDeck('# JS\n' + chunk('JS-001', level), file))
+  for (const lower of ['JS-002, JS-002', 'invalid']) assert.throws(() => parseDeck('# JS\n' + chunk('JS-001', 2, lower), file))
+  assert.throws(() => parseDeck('# JS\n' + chunk('JS-001', 2), file))
+  assert.throws(() => parseDeck('# JS\n' + chunk('JS-001', 1, 'JS-002'), file))
+  for (const input of [
+    '# JS\n' + chunk('JS-001', 2, 'JS-099'),
+    '# JS\n' + chunk('JS-001', 2, 'JS-001'),
+    '# JS\n' + chunk('JS-001', 2, 'JS-002') + chunk('JS-002', 2, 'JS-001'),
+    '# JS\n' + chunk('JS-001', 2, 'JS-002') + card('JS-002')
+  ]) assert.throws(() => buildDecks([{ path: file, source: input }], manifest))
+})
+
+test('allowed card images use encoded public URLs and site base; denied images do not leak', () => {
+  const image = '07_画像/img/暗記/card.svg'
+  const input = '# JS\n' + chunk('JS-001', 1, '', '![図](../' + image + ') ![非公開](../private/hidden.svg)')
+  const result = buildDecks([{ path: file, source: input }], { files: { [file]: {}, [image]: {} } }, '/Wiki-Site/')[0].cards[0]
+  assert.match(result.answerHtml, /src="\/Wiki-Site\/07_%/)
+  assert.ok(result.answerHtml.includes(encodeURIComponent('暗記') + '/card.svg'))
+  assert.doesNotMatch(result.answerHtml, /private|hidden\.svg/)
+})
+
+
+test('build asset collection includes only allowed images from card decks, excluding code examples', () => {
+  const image = '07_画像/img/暗記/card.svg'
+  const example = '07_画像/img/暗記/example.svg'
+  const doc = '# JS\n' + card('JS-001', '![図](../' + image + ')', '~~~md\n![例](../' + example + ')\n~~~\n![非公開](../private/hidden.svg)')
+  const published = { files: { [file]: {}, [image]: {}, [example]: {}, '09_暗記/01_暗記の使い方.md': {} } }
+  assert.deepEqual(deckAssets([{ path: file, source: doc }, { path: '09_暗記/01_暗記の使い方.md', source: '![例](../' + example + ')' }], published), [image])
 })

@@ -26,13 +26,21 @@ export function parseDeck(source, file) {
     i++
     while (i < headings.length && headings[i].level !== 2) {
       const section = headings[i]
-      if (section.level !== 3 || !['問題', '答え', '参照'].includes(section.name)) fail(heading.name + ': 不明な節: ' + section.name)
+      if (section.level !== 3 || !['問題', '答え', '参照', 'チャンクレベル', '下位チャンク'].includes(section.name)) fail(heading.name + ': 不明な節: ' + section.name)
       if (Object.hasOwn(fields, section.name)) fail(heading.name + ': 節が重複しています: ' + section.name)
       fields[section.name] = lines.slice(section.end, headings[i + 1]?.start ?? lines.length).join('\n').trim()
       i++
     }
     if (!fields.問題 || !fields.答え) fail(heading.name + ': 問題と答えを空にしないでください')
-    cards.push({ id: heading.name, question: fields.問題, answer: fields.答え, reference: fields.参照 || '' })
+    const rawLevel = fields.チャンクレベル
+    const level = rawLevel === undefined ? null : Number(rawLevel)
+    if (rawLevel !== undefined && (!/^[1-9]\d*$/.test(rawLevel) || !Number.isSafeInteger(level))) fail(heading.name + ': チャンクレベルは正の整数にしてください')
+    const dependsOn = fields.下位チャンク === undefined ? [] : fields.下位チャンク.split(/[\s,、]+/).filter(Boolean)
+    if (fields.下位チャンク !== undefined && (!dependsOn.length || dependsOn.some(id => !cardId.test(id)))) fail(heading.name + ': 下位チャンクには固定IDを指定してください')
+    if (new Set(dependsOn).size !== dependsOn.length) fail(heading.name + ': 下位チャンクが重複しています')
+    if (dependsOn.length && (level === null || level === 1)) fail(heading.name + ': 下位チャンクにはレベル2以上を指定してください')
+    if (level > 1 && !dependsOn.length) fail(heading.name + ': レベル2以上には下位チャンクを指定してください')
+    cards.push({ id: heading.name, question: fields.問題, answer: fields.答え, reference: fields.参照 || '', level, dependsOn })
   }
   return { path: file, title: headings[0].name, cards }
 }
@@ -50,14 +58,42 @@ export function buildDecks(documents, manifest, base = '/') {
     }
     return originalOpen(tokens, i, options, env, self)
   }
-  return documents.filter(doc => isDeckPath(doc.path) && selected.has(doc.path)).map(doc => {
-    const deck = parseDeck(doc.source, doc.path)
-    deck.cards = deck.cards.map(card => {
-      if (ids.has(card.id)) throw new Error('分野間で固定IDが重複しています: ' + card.id)
-      ids.add(card.id)
-      const env = { relativePath: doc.path }
-      return { id: card.id, questionHtml: renderer.renderInline(card.question, env), answerHtml: renderer.render(card.answer, env), referenceHtml: renderer.render(card.reference, env) }
-    })
-    return deck
-  })
+  const originalImage = renderer.renderer.rules.image
+  renderer.renderer.rules.image = (tokens, i, options, env, self) => {
+    const token = tokens[i], target = localTarget(env.relativePath, token.attrGet('src'))
+    if (target && selected.has(target)) token.attrSet('src', base + target.split('/').map(encodeURIComponent).join('/'))
+    return originalImage(tokens, i, options, env, self)
+  }
+  const decks = documents.filter(doc => isDeckPath(doc.path) && selected.has(doc.path)).map(doc => parseDeck(doc.source, doc.path))
+  const byId = new Map()
+  for (const deck of decks) for (const card of deck.cards) {
+    if (ids.has(card.id)) throw new Error('分野間で固定IDが重複しています: ' + card.id)
+    ids.add(card.id)
+    byId.set(card.id, card)
+  }
+  for (const deck of decks) for (const card of deck.cards) for (const id of card.dependsOn) {
+    const lower = byId.get(id)
+    if (!lower) throw new Error(card.id + ': 下位チャンクが公開対象にありません: ' + id)
+    if (lower.level === null || lower.level >= card.level) throw new Error(card.id + ': 下位チャンクは自分より低いレベルにしてください: ' + id)
+  }
+  return decks.map(deck => ({ ...deck, cards: deck.cards.map(card => {
+    const env = { relativePath: deck.path }
+    return { id: card.id, level: card.level, dependsOn: card.dependsOn, questionHtml: renderer.renderInline(card.question, env), answerHtml: renderer.render(card.answer, env), referenceHtml: renderer.render(card.reference, env) }
+  }) }))
+}
+
+export function deckAssets(documents, manifest) {
+  const selected = new Set(Object.keys(manifest.files)), assets = new Set()
+  const markdown = new MarkdownIt({ html: false })
+  for (const doc of documents.filter(doc => isDeckPath(doc.path) && selected.has(doc.path))) {
+    const visit = tokens => { for (const token of tokens) {
+      if (token.type === 'image') {
+        const target = localTarget(doc.path, token.attrGet('src'))
+        if (target && selected.has(target)) assets.add(target)
+      }
+      if (token.children) visit(token.children)
+    } }
+    visit(markdown.parse(doc.source, {}))
+  }
+  return [...assets]
 }
