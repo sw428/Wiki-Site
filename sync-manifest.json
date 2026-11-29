@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "article_count": 222,
-  "asset_count": 127,
+  "article_count": 218,
+  "asset_count": 128,
   "files": {
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/01_widthが箱ごとに決まる流れ.md": "49a1438bd4c03ceb819ff9f0cba7ff21aa3e4f679ad8076834f9ac6e8126e7e6",
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/02_marginとpaddingの違い.md": "2ebc258086025b5d4484870b20aa56fbbfbfa5265e18ed834f57a0f61286a682",
@@ -98,7 +98,7 @@
     "02_基礎/01_HTML・CSS/07_ブラウザ挙動と表示のズレ/10_imgを置換要素として扱う規則はどこにあるのか.md": "d22dd26728773d0705722a6c52de3d6f5e9b5ee60b1eb1edcfecaaf788f09e3f",
     "02_基礎/01_HTML・CSS/08_インラインと行の仕組み/01_文字の行間と高さを確認する.md": "3e29a979d647ec024148e640671889961d058edb3c3bedfb74fd4b3cbca5cf6a",
     "02_基礎/01_HTML・CSS/08_インラインと行の仕組み/02_line-heightの指定値と継承.md": "2156886f25956aa021ebad4a9bb4535c2386892ae03885ff20c686ab807702ab",
-    "02_基礎/01_HTML・CSS/08_インラインと行の仕組み/03_inline-blockとinline-flexを使い分ける.md": "09ddfaac3c7b47d321830c8986ff0bbc6d732eae7c18b70b72424c95a2c03f2c",
+    "02_基礎/01_HTML・CSS/08_インラインと行の仕組み/03_inline-blockとinline-flexを使い分ける.md": "798b388663579e61d5fa7ee4ef84287cc90d096c37cd0a8708ef87c848d34dcc",
     "02_基礎/01_HTML・CSS/08_インラインと行の仕組み/04_ベースラインと見た目のずれ.md": "a8cbfcab945dd64fe093f4ab5b4ecbb11cad406ec061a0206a4a6786b6f45cd6",
     "02_基礎/01_HTML・CSS/08_インラインと行の仕組み/05_HTMLの空白とCSSの間隔を区別する.md": "9e0b89a603424ad3f13f240d2a6ccf69d822bd00f0c8b62c6efaf65f882928bc",
     "02_基礎/01_HTML・CSS/08_インラインと行の仕組み/06_文字と要素の箱を中央に寄せる.md": "224bb7ac0fcff9c2f1d72f6b9549723dac60c246ee0cfdbc6e330e4e7ce1bac9",
@@ -183,12 +183,6 @@
     "02_基礎/01_HTML・CSS/17_UI部品の実装判断/13_装飾アイコンを疑似要素か実要素で作る.md": "bbd80ace37be9de4a7d1d20ad2309fe09e783a5496dbca63e83a4640d70b522b",
     "02_基礎/01_HTML・CSS/17_UI部品の実装判断/14_ラベルを小さな意味表示として作る.md": "fb0e8c21846daf3967deb57ffb06a1cb6c0de6b4736b25fe5bf15be9676298d3",
     "02_基礎/01_HTML・CSS/17_UI部品の実装判断/15_SPヘッダーを通常フローか重ね配置か選ぶ.md": "474af0e4078c4fd909557bdd31a3e2285a69b88834da6092c0e0d16b75bdaa2e",
-    "02_基礎/01_HTML・CSS/18_HTMLメールの画像とテキスト設計/01_HTMLメールの画像とテキスト設計の選び方.md": "dac35468a0cfa6fdd14724e58c8451cb792a3a5c2c2b321961de5f6d57874ec7",
-    "02_基礎/01_HTML・CSS/18_HTMLメールの画像とテキスト設計/02_HTMLメールをWebページと同じ前提で作らない.md": "fe8d5fdeb22b4e3342214708bbac38ef31e54fd5de16b0455d16d1165bdbacb4",
-    "02_基礎/01_HTML・CSS/18_HTMLメールの画像とテキスト設計/03_HTMLメールで画像と実テキストを分ける.md": "635da9efffbd008b3216862eac859717be19c753f7cb60d639ae9aed064c7107",
-    "02_基礎/01_HTML・CSS/18_HTMLメールの画像とテキスト設計/04_画像が表示されなくても内容と導線を残す.md": "5ab68a37cdb4e378521d6f43dc41c33b5518efad41d611c2e97bc8c0246c82b8",
-    "02_基礎/01_HTML・CSS/18_HTMLメールの画像とテキスト設計/05_altを画像の役割から決める.md": "11fb588f0e4d160ca4f601f8ea7270a3c1c54f84d081ce373afb6d950bf2ac2c",
-    "02_基礎/01_HTML・CSS/18_HTMLメールの画像とテキスト設計/06_対象メールクライアントで表示を確認する.md": "6af8d0de8135536fb5224fdb8338154389caeebdbd15031c873f8a3a99c1d818",
     "02_基礎/12_Figma/01_Figmaから実装情報を読み取る.md": "152906e1ce274b8d4d1b673c3def89ca0c87a1b6184a15ac85a35f73d8670b82",
     "02_基礎/12_Figma/02_画像レイヤーから書き出し寸法を求める.md": "7eb1dfbf949a236eb925e599cc0cedd81574db40d63f9011f4f36c4d4f20f96f",
     "02_基礎/12_Figma/03_Figmaの指定とCSSの値を分ける.md": "eab69ad82abcb0091191d948eec65507a8d4d0a8dcf6e63761f8397139d656ab",
@@ -350,8 +344,11 @@
     "07_画像/img/html-css/03_09_14_親の高さを求める段階.svg": "be82e4f7738c9328b88fce4aa5e97a590c4629d783623c2fffe9e225afb01bee",
     "07_画像/img/html-css/03_09_14_高さと割合の行間の依存を見る.svg": "80e4baf5bf8904272ac5b339f83a21b77cfd6f84ec48b923589d9a131897dd4f",
     "07_画像/img/html-css/03_09_14_高さに依存しない行間を使う.svg": "68bbc87844ebf1f987ee1c1bcb6c3f1b136fdba2a5b3ed1612d1f4ee1437892b",
-    "09_暗記/01_暗記の使い方.md": "94500363dbb7727405600c0e4375ef44543ce76a0e6fce118107e3f4498dd670",
-    "09_暗記/04_JavaScript.md": "d84c9514436712fa52d123151e5ae8849879696ce4daefd43640f7e7a72b5ad6",
+    "07_画像/img/暗記/09_09_03_CSS-018_画面下部の中央固定_01.svg": "669bbb4a4182993590afdb5cb7b7e3b8766e510b3c2ce29f9da8e262865eae56",
+    "09_暗記/01_暗記の使い方.md": "806d7b5a65891d5c17491584d54bd9a84f5af7171983471d74f845b29a9903a8",
+    "09_暗記/03_CSS.md": "9b4d11607d49a9f067336cd1e63333a982ff0729e2ee42836369670f72f4c4a1",
+    "09_暗記/04_JavaScript.md": "eed10c440f48638cd076d66916094c673461d3936357e6708ec8a7067315d246",
+    "09_暗記/05_jQuery.md": "f7767987c6753bedf6527b731fddd44388303aa2f5781d60a10e1dca9eebb347",
     "index.md": "a4bfe57281a60aba3230b3c06c9bc817091bfa4153b982d9b360e79b52186359"
   },
   "linked_assets": [
@@ -428,6 +425,11 @@
     },
     {
       "page": "02_基礎/01_HTML・CSS/08_インラインと行の仕組み/03_inline-blockとinline-flexを使い分ける.md",
+      "target": "06_疑問/01_HTML・CSS/08_インラインと行の仕組み/inline-blockの中にIFCとBFCが両方できるのはなぜか.md",
+      "url": "../../../06_%E7%96%91%E5%95%8F/01_HTML%E3%83%BBCSS/08_%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3%E3%81%A8%E8%A1%8C%E3%81%AE%E4%BB%95%E7%B5%84%E3%81%BF/inline-block%E3%81%AE%E4%B8%AD%E3%81%ABIFC%E3%81%A8BFC%E3%81%8C%E4%B8%A1%E6%96%B9%E3%81%A7%E3%81%8D%E3%82%8B%E3%81%AE%E3%81%AF%E3%81%AA%E3%81%9C%E3%81%8B.md"
+    },
+    {
+      "page": "02_基礎/01_HTML・CSS/08_インラインと行の仕組み/03_inline-blockとinline-flexを使い分ける.md",
       "target": "06_疑問/01_HTML・CSS/08_インラインと行の仕組み/疑似要素のdisplayと配置基準はどう違うのか.md",
       "url": "../../../06_%E7%96%91%E5%95%8F/01_HTML%E3%83%BBCSS/08_%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3%E3%81%A8%E8%A1%8C%E3%81%AE%E4%BB%95%E7%B5%84%E3%81%BF/%E7%96%91%E4%BC%BC%E8%A6%81%E7%B4%A0%E3%81%AEdisplay%E3%81%A8%E9%85%8D%E7%BD%AE%E5%9F%BA%E6%BA%96%E3%81%AF%E3%81%A9%E3%81%86%E9%81%95%E3%81%86%E3%81%AE%E3%81%8B.md"
     },
@@ -480,6 +482,21 @@
       "page": "03_詳細/01_HTML・CSS/02_意味構造とアクセシビリティツリー.md",
       "target": "02_基礎/02_JS/03_UI実装パターン.md",
       "url": "../../02_%E5%9F%BA%E7%A4%8E/02_JS/03_UI%E5%AE%9F%E8%A3%85%E3%83%91%E3%82%BF%E3%83%BC%E3%83%B3.md#4%E5%BD%B9%E3%81%A7%E8%A6%8B%E3%82%8B%E6%9C%80%E5%B0%8F%E8%A8%98%E6%86%B6"
+    },
+    {
+      "page": "09_暗記/01_暗記の使い方.md",
+      "target": "00_Wiki共通/01_Wikiの運用思想/AGENTS_Work2_暗記.md",
+      "url": "../00_Wiki%E5%85%B1%E9%80%9A/01_Wiki%E3%81%AE%E9%81%8B%E7%94%A8%E6%80%9D%E6%83%B3/AGENTS_Work2_%E6%9A%97%E8%A8%98.md"
+    },
+    {
+      "page": "09_暗記/01_暗記の使い方.md",
+      "target": "00_Wiki共通/01_Wikiの運用思想/00_Wikiの運用思想.md",
+      "url": "../00_Wiki%E5%85%B1%E9%80%9A/01_Wiki%E3%81%AE%E9%81%8B%E7%94%A8%E6%80%9D%E6%83%B3/00_Wiki%E3%81%AE%E9%81%8B%E7%94%A8%E6%80%9D%E6%83%B3.md#%E7%90%86%E8%A7%A3%E3%81%A8%E7%9F%A5%E8%AD%98%E3%81%AE%E5%AE%9A%E7%9D%80"
+    },
+    {
+      "page": "09_暗記/01_暗記の使い方.md",
+      "target": "00_Wiki共通/01_Wikiの運用思想/04_理解・暗記・実践の学習図解.md",
+      "url": "../00_Wiki%E5%85%B1%E9%80%9A/01_Wiki%E3%81%AE%E9%81%8B%E7%94%A8%E6%80%9D%E6%83%B3/04_%E7%90%86%E8%A7%A3%E3%83%BB%E6%9A%97%E8%A8%98%E3%83%BB%E5%AE%9F%E8%B7%B5%E3%81%AE%E5%AD%A6%E7%BF%92%E5%9B%B3%E8%A7%A3.md"
     },
     {
       "page": "09_暗記/04_JavaScript.md",
@@ -1581,46 +1598,6 @@
     {
       "page": "02_基礎/01_HTML・CSS/17_UI部品の実装判断/12_iframeの表示領域を作る.md",
       "url": "https://html.spec.whatwg.org/dev/iframe-embed-object.html#the-iframe-element",
-      "embedded": false
-    },
-    {
-      "page": "02_基礎/01_HTML・CSS/18_HTMLメールの画像とテキスト設計/02_HTMLメールをWebページと同じ前提で作らない.md",
-      "url": "https://developers.google.com/workspace/gmail/design/css",
-      "embedded": false
-    },
-    {
-      "page": "02_基礎/01_HTML・CSS/18_HTMLメールの画像とテキスト設計/04_画像が表示されなくても内容と導線を残す.md",
-      "url": "https://support.google.com/mail/answer/145919",
-      "embedded": false
-    },
-    {
-      "page": "02_基礎/01_HTML・CSS/18_HTMLメールの画像とテキスト設計/04_画像が表示されなくても内容と導線を残す.md",
-      "url": "https://support.microsoft.com/en-us/outlook/block-or-unblock-automatic-picture-downloads-in-classic-outlook-email-messages",
-      "embedded": false
-    },
-    {
-      "page": "02_基礎/01_HTML・CSS/18_HTMLメールの画像とテキスト設計/05_altを画像の役割から決める.md",
-      "url": "https://www.w3.org/WAI/tutorials/images/",
-      "embedded": false
-    },
-    {
-      "page": "02_基礎/01_HTML・CSS/18_HTMLメールの画像とテキスト設計/06_対象メールクライアントで表示を確認する.md",
-      "url": "https://developers.google.com/workspace/gmail/design/css",
-      "embedded": false
-    },
-    {
-      "page": "02_基礎/01_HTML・CSS/18_HTMLメールの画像とテキスト設計/06_対象メールクライアントで表示を確認する.md",
-      "url": "https://support.google.com/mail/answer/145919",
-      "embedded": false
-    },
-    {
-      "page": "02_基礎/01_HTML・CSS/18_HTMLメールの画像とテキスト設計/06_対象メールクライアントで表示を確認する.md",
-      "url": "https://support.microsoft.com/en-us/outlook/block-or-unblock-automatic-picture-downloads-in-classic-outlook-email-messages",
-      "embedded": false
-    },
-    {
-      "page": "02_基礎/01_HTML・CSS/18_HTMLメールの画像とテキスト設計/06_対象メールクライアントで表示を確認する.md",
-      "url": "https://www.w3.org/WAI/tutorials/images/textual/",
       "embedded": false
     },
     {
