@@ -12,8 +12,8 @@
   ],
   "asset_roots": [
     "img/html-css",
-    "07_画像/img/html-css",
-    "07_画像/img/暗記"
+    "07_画像/02_img/html-css",
+    "07_画像/02_img/暗記"
   ],
   "asset_extensions": [
     ".svg",

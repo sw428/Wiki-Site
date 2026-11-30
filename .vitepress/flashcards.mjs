@@ -1,7 +1,8 @@
 import MarkdownIt from 'markdown-it'
 import { localTarget, publicLinks } from './public-links.mjs'
 
-export const cardId = /^(?:HTML|CSS|JS|JQ|RE)-\d{3,}$/
+import { cardId } from './theme/flashcard-categories.mjs'
+export { cardId }
 export function isDeckPath(file) {
   return /^09_暗記\/(?!00_|01_)[^/]+\.md$/.test(file)
 }
@@ -15,6 +16,24 @@ export function parseDeck(source, file) {
     : [])
   const fail = message => { throw new Error(file + ': ' + message) }
   if (headings[0]?.level !== 1 || headings.filter(h => h.level === 1).length !== 1) fail('H1の分野名を一つ置いてください')
+  const classification = {}
+  const introEnd = headings[1]?.start ?? lines.length
+  for (const token of tokens.filter(token => token.type === 'inline' && token.level === 1 && token.map && token.map[0] >= headings[0].end && token.map[1] <= introEnd)) {
+    for (const line of token.content.split('\n')) {
+      const match = /^(用途|技術分野)[：:]\s*(.*)$/.exec(line.trim())
+      if (!match) continue
+      if (Object.hasOwn(classification, match[1])) fail('分類情報が重複しています: ' + match[1])
+      if (!match[2].trim()) fail('分類情報を空にしないでください: ' + match[1])
+      classification[match[1]] = match[2].trim()
+    }
+  }
+  const parsePurposes = (value, context) => {
+    const items = value.split(/[,、]/).map(item => item.trim())
+    if (items.some(item => !item) || new Set(items).size !== items.length) fail(context + ': 用途を空・重複にしないでください')
+    return items
+  }
+  const purposes = parsePurposes(classification.用途 ?? 'Web制作', '分類情報')
+  const technology = classification.技術分野 ?? (headings[0].name.replace(/単語帳$/, '') || headings[0].name)
   const cards = [], ids = new Set()
   for (let i = 1; i < headings.length;) {
     const heading = headings[i]
@@ -26,7 +45,7 @@ export function parseDeck(source, file) {
     i++
     while (i < headings.length && headings[i].level !== 2) {
       const section = headings[i]
-      if (section.level !== 3 || !['問題', '答え', '参照', 'チャンクレベル', '下位チャンク'].includes(section.name)) fail(heading.name + ': 不明な節: ' + section.name)
+      if (section.level !== 3 || !['問題', '答え', '参照', 'チャンクレベル', '下位チャンク', '用途'].includes(section.name)) fail(heading.name + ': 不明な節: ' + section.name)
       if (Object.hasOwn(fields, section.name)) fail(heading.name + ': 節が重複しています: ' + section.name)
       fields[section.name] = lines.slice(section.end, headings[i + 1]?.start ?? lines.length).join('\n').trim()
       i++
@@ -40,9 +59,9 @@ export function parseDeck(source, file) {
     if (new Set(dependsOn).size !== dependsOn.length) fail(heading.name + ': 下位チャンクが重複しています')
     if (dependsOn.length && (level === null || level === 1)) fail(heading.name + ': 下位チャンクにはレベル2以上を指定してください')
     if (level > 1 && !dependsOn.length) fail(heading.name + ': レベル2以上には下位チャンクを指定してください')
-    cards.push({ id: heading.name, question: fields.問題, answer: fields.答え, reference: fields.参照 || '', level, dependsOn })
+    cards.push({ id: heading.name, question: fields.問題, answer: fields.答え, reference: fields.参照 || '', level, dependsOn, purposes: fields.用途 === undefined ? [...purposes] : parsePurposes(fields.用途, heading.name) })
   }
-  return { path: file, title: headings[0].name, cards }
+  return { path: file, title: headings[0].name, purposes, technology, cards }
 }
 
 export function buildDecks(documents, manifest, base = '/') {
@@ -78,7 +97,7 @@ export function buildDecks(documents, manifest, base = '/') {
   }
   return decks.map(deck => ({ ...deck, cards: deck.cards.map(card => {
     const env = { relativePath: deck.path }
-    return { id: card.id, level: card.level, dependsOn: card.dependsOn, questionHtml: renderer.renderInline(card.question, env), answerHtml: renderer.render(card.answer, env), referenceHtml: renderer.render(card.reference, env) }
+    return { id: card.id, level: card.level, dependsOn: card.dependsOn, purposes: card.purposes, questionHtml: renderer.renderInline(card.question, env), answerHtml: renderer.render(card.answer, env), referenceHtml: renderer.render(card.reference, env) }
   }) }))
 }
 

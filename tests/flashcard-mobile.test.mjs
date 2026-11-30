@@ -1,0 +1,184 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createStudy, loadHistory, saveHistory, storageKey } from '../.vitepress/theme/flashcard-state.mjs'
+import { loadSettings, saveSettings, settingsKey } from '../.vitepress/theme/flashcard-settings.mjs'
+import { createSwipe } from '../.vitepress/theme/flashcard-swipe.mjs'
+
+const cards = Array.from({ length: 25 }, (_, i) => ({ id: 'JS-' + String(i + 1).padStart(3, '0') }))
+const remember = study => { study.revealed = true; assert.equal(study.rate(true), true) }
+const storage = () => {
+  const values = new Map()
+  return { values, getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) }
+}
+
+test('known cards are excluded immediately and stay excluded after navigation, switching and reload', () => {
+  const study = createStudy(cards, { 'JS-002': true })
+  assert.equal(study.order.length, 10)
+  assert.ok(!study.order.includes('JS-002'))
+  remember(study)
+  assert.equal(study.current.id, 'JS-003')
+  assert.ok(!study.order.includes('JS-001'))
+  study.move(-1)
+  assert.notEqual(study.current.id, 'JS-001')
+  study.setCards(cards.slice(0, 3))
+  assert.deepEqual(study.order, ['JS-003'])
+  const saved = storage()
+  saveHistory(() => saved, study.history)
+  const restored = createStudy(cards, loadHistory(() => saved).history)
+  assert.ok(!restored.order.includes('JS-001') && !restored.order.includes('JS-002'))
+  assert.equal(storageKey, 'sw428.wiki.flashcards.v1')
+})
+
+test('a set keeps its membership without filling the gap after a card is learned', () => {
+  const study = createStudy(cards, {}, () => 0, 3)
+  assert.deepEqual(study.order, ['JS-001', 'JS-002', 'JS-003'])
+  assert.equal(study.rate(true), false)
+  remember(study)
+  assert.deepEqual(study.order, ['JS-002', 'JS-003'])
+  study.revealed = true
+  study.rate(false)
+  assert.equal(study.history['JS-002'], false)
+  assert.equal(study.current.id, 'JS-003')
+  remember(study)
+  assert.equal(study.current.id, 'JS-002')
+  remember(study)
+  assert.equal(study.current, null)
+  assert.equal(study.hasMore, true)
+  assert.equal(study.remainingCount, 22)
+  study.nextBatch()
+  assert.deepEqual(study.order, ['JS-004', 'JS-005', 'JS-006'])
+})
+
+test('next set can be used before mastery and fairly cycles all unlearned cards', () => {
+  const study = createStudy(cards.slice(0, 8), {}, () => 0, 3)
+  study.nextBatch()
+  assert.deepEqual(study.order, ['JS-004', 'JS-005', 'JS-006'])
+  study.nextBatch()
+  assert.deepEqual(study.order, ['JS-007', 'JS-008', 'JS-001'])
+  study.nextBatch()
+  assert.deepEqual(study.order, ['JS-002', 'JS-003', 'JS-004'])
+  assert.deepEqual(study.history, {})
+  const large = createStudy(cards, {}, () => 0, 20)
+  large.nextBatch()
+  assert.equal(large.current.id, 'JS-021')
+})
+
+test('counts accept positive integers or all, clamp to available cards, and preserve history', () => {
+  const study = createStudy(cards, { 'JS-001': true })
+  for (const value of [1, 7, 100, 0]) {
+    assert.equal(study.setBatchSize(value), true)
+    assert.equal(study.order.length, value === 0 ? 24 : Math.min(value, 24))
+    assert.equal(study.history['JS-001'], true)
+  }
+  for (const value of [-1, 1.5, NaN, Infinity, '5', Number.MAX_SAFE_INTEGER + 1]) {
+    assert.equal(study.setBatchSize(value), false)
+    assert.equal(study.batchSize, 0)
+  }
+  assert.equal(createStudy([]).current, null)
+  assert.equal(createStudy([]).hasMore, false)
+})
+
+test('reset restores known cards throughout the selected scope and keeps other scopes intact', () => {
+  const history = Object.fromEntries(cards.map(c => [c.id, true]))
+  const study = createStudy(cards, { ...history, 'CSS-001': true }, () => 0, 3)
+  assert.equal(study.current, null)
+  assert.equal(study.hasMore, false)
+  study.reset()
+  assert.deepEqual(study.history, { 'CSS-001': true })
+  assert.deepEqual(study.order, ['JS-001', 'JS-002', 'JS-003'])
+  const saved = storage()
+  saveHistory(() => saved, study.history)
+  assert.equal(createStudy(cards, loadHistory(() => saved).history).remainingCount, 25)
+})
+
+test('random sets use only eligible unique IDs and next sets do not repeat learned cards', () => {
+  const study = createStudy(cards, { 'JS-001': true }, () => 0, 3)
+  study.setRandom(true)
+  const first = [...study.order]
+  assert.equal(new Set(first).size, 3)
+  assert.ok(!first.includes('JS-001'))
+  assert.notDeepEqual(first, ['JS-002', 'JS-003', 'JS-004'])
+  remember(study)
+  study.nextBatch()
+  assert.ok(study.order.every(id => !first.includes(id)))
+  study.setRandom(false)
+  assert.ok(!study.order.includes(first[0]))
+})
+
+test('problem-count preferences persist separately from history, including all mode', () => {
+  const saved = storage()
+  saveHistory(() => saved, { 'JS-001': true })
+  const history = saved.getItem(storageKey)
+  for (const value of [7, 0]) {
+    assert.equal(saveSettings(() => saved, value), true)
+    assert.deepEqual(loadSettings(() => saved), { batchSize: value, error: false })
+  }
+  assert.equal(saved.getItem(storageKey), history)
+  assert.equal(loadSettings(() => storage()).batchSize, 10)
+  for (const invalid of ['{broken', '{"version":2,"batchSize":5}', '{"version":1,"batchSize":-1}', '{"version":1,"batchSize":"5"}']) {
+    saved.setItem(settingsKey, invalid)
+    assert.deepEqual(loadSettings(() => saved), { batchSize: 10, error: true })
+  }
+  assert.equal(saveSettings(() => saved, -1), false)
+  assert.equal(saveSettings(() => ({ setItem() { throw Error('quota') } }), 5), false)
+  assert.equal(loadSettings(() => { throw Error('security') }).error, true)
+})
+
+const point = (x, y = 0, extra = {}) => ({ pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, ...extra })
+
+test('left and right swipes navigate without rating cards; the following click is consumed once', () => {
+  let time = 0
+  const swipe = createSwipe(() => time)
+  const study = createStudy(cards)
+  swipe.begin(point(200))
+  time = 100
+  const step = swipe.end(point(80))
+  assert.equal(step, 1)
+  study.move(step)
+  assert.equal(study.current.id, 'JS-002')
+  assert.deepEqual(study.history, {})
+  assert.equal(swipe.consumeClick(), true)
+  assert.equal(swipe.consumeClick(), false)
+  swipe.begin(point(80))
+  assert.equal(swipe.end(point(200)), -1)
+  time += 500
+  assert.equal(swipe.consumeClick(), false)
+})
+
+test('vertical scrolling, taps, diagonal motion, long presses and cancellation are not swipes', () => {
+  let time = 0
+  const swipe = createSwipe(() => time)
+  for (const end of [point(195, 3), point(150, 200), point(80, 100)]) {
+    swipe.begin(point(200))
+    assert.equal(swipe.end(end), 0)
+    assert.equal(swipe.consumeClick(), false)
+  }
+  swipe.begin(point(200))
+  time = 1000
+  assert.equal(swipe.end(point(50)), 0)
+  swipe.begin(point(200))
+  swipe.cancel()
+  assert.equal(swipe.end(point(50)), 0)
+})
+
+test('controls, mouse dragging, multiple fingers and mismatched pointers cannot navigate', () => {
+  const swipe = createSwipe(() => 0)
+  swipe.begin(point(200), true)
+  assert.equal(swipe.end(point(50)), 0)
+  swipe.begin(point(200, 0, { pointerType: 'mouse' }))
+  assert.equal(swipe.end(point(50)), 0)
+  swipe.begin(point(200))
+  swipe.begin(point(190, 0, { pointerId: 2, isPrimary: false }))
+  assert.equal(swipe.end(point(50)), 0)
+  swipe.begin(point(200))
+  assert.equal(swipe.end(point(50, 0, { pointerId: 2 })), 0)
+})
+
+
+test('a fresh intentional tap is not swallowed when no click followed the previous swipe', () => {
+  const swipe = createSwipe(() => 0)
+  swipe.begin(point(200))
+  assert.equal(swipe.end(point(50)), 1)
+  swipe.begin(point(100), true)
+  assert.equal(swipe.consumeClick(), false)
+})

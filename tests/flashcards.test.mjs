@@ -46,7 +46,7 @@ test('history follows IDs through editing, reordering, additions and removals', 
   assert.equal(study.history['JS-004'], undefined)
   assert.equal(study.knownCount, 1)
   assert.equal(study.percent, 33)
-  assert.equal(study.current.id, 'JS-001')
+  assert.equal(study.current.id, 'JS-003')
   study.setCards([])
   assert.equal(study.current, null)
   assert.equal(study.percent, 0)
@@ -54,7 +54,6 @@ test('history follows IDs through editing, reordering, additions and removals', 
 
 test('unknown pool includes unanswered cards and completing one does not skip the next', () => {
   const study = createStudy(cards, { 'JS-001': true, 'JS-002': false })
-  study.setUnknownOnly(true)
   assert.deepEqual(study.order, ['JS-002', 'JS-003'])
   assert.equal(study.rate(true), false)
   study.revealed = true
@@ -63,7 +62,9 @@ test('unknown pool includes unanswered cards and completing one does not skip th
   study.revealed = true; study.rate(true)
   assert.equal(study.current, null)
   assert.equal(study.percent, 100)
-  study.setUnknownOnly(false)
+  study.setCards(cards)
+  assert.equal(study.order.length, 0)
+  study.reset()
   assert.equal(study.order.length, 3)
 })
 
@@ -114,7 +115,7 @@ test('one-way sync reflects card edits, additions, reordering and removal withou
     const synced = fs.readFileSync(path.join(site, 'docs', file), 'utf8')
     assert.equal(synced, revised)
     study.setCards(parseDeck(synced, file).cards)
-    assert.equal(study.current.id, 'JS-001')
+    assert.equal(study.current.id, 'JS-002')
     assert.equal(study.knownCount, 1)
     write(wiki, file, '# JS\n' + card('JS-002'))
     synchronize(wiki, site, { quiet: true })
@@ -169,7 +170,7 @@ test('invalid chunk levels and duplicate, missing or non-lower dependencies stop
 })
 
 test('allowed card images use encoded public URLs and site base; denied images do not leak', () => {
-  const image = '07_画像/img/暗記/card.svg'
+  const image = '07_画像/02_img/暗記/card.svg'
   const input = '# JS\n' + chunk('JS-001', 1, '', '![図](../' + image + ') ![非公開](../private/hidden.svg)')
   const result = buildDecks([{ path: file, source: input }], { files: { [file]: {}, [image]: {} } }, '/Wiki-Site/')[0].cards[0]
   assert.match(result.answerHtml, /src="\/Wiki-Site\/07_%/)
@@ -179,8 +180,8 @@ test('allowed card images use encoded public URLs and site base; denied images d
 
 
 test('build asset collection includes only allowed images from card decks, excluding code examples', () => {
-  const image = '07_画像/img/暗記/card.svg'
-  const example = '07_画像/img/暗記/example.svg'
+  const image = '07_画像/02_img/暗記/card.svg'
+  const example = '07_画像/02_img/暗記/example.svg'
   const doc = '# JS\n' + card('JS-001', '![図](../' + image + ')', '~~~md\n![例](../' + example + ')\n~~~\n![非公開](../private/hidden.svg)')
   const published = { files: { [file]: {}, [image]: {}, [example]: {}, '09_暗記/01_暗記の使い方.md': {} } }
   assert.deepEqual(deckAssets([{ path: file, source: doc }, { path: '09_暗記/01_暗記の使い方.md', source: '![例](../' + example + ')' }], published), [image])

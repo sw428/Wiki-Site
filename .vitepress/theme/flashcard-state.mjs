@@ -1,5 +1,7 @@
+import { cardId } from './flashcard-categories.mjs'
+
 export const storageKey = 'sw428.wiki.flashcards.v1'
-const cleanHistory = value => Object.fromEntries(Object.entries(value || {}).filter(([id, state]) => /^(?:HTML|CSS|JS|JQ|RE)-\d{3,}$/.test(id) && typeof state === 'boolean'))
+const cleanHistory = value => Object.fromEntries(Object.entries(value || {}).filter(([id, state]) => cardId.test(id) && typeof state === 'boolean'))
 
 export function loadHistory(getStorage) {
   try {
@@ -15,53 +17,77 @@ export function saveHistory(getStorage, history) {
   catch { return false }
 }
 
-export function createStudy(cards = [], history = {}, random = Math.random) {
-  return {
-    cards: [...cards], history: cleanHistory(history), order: cards.map(c => c.id), index: 0,
-    revealed: false, unknownOnly: false, shuffled: false,
+export const defaultBatchSize = 10
+export function validBatchSize(value) {
+  return Number.isSafeInteger(value) && value >= 0
+}
+
+export function createStudy(cards = [], history = {}, random = Math.random, batchSize = defaultBatchSize) {
+  const study = {
+    cards: [...cards], history: cleanHistory(history), batchSize: validBatchSize(batchSize) ? batchSize : defaultBatchSize,
+    queue: [], batchIds: [], order: [], index: 0, revealed: false, shuffled: false,
     get current() { return this.cards.find(c => c.id === this.order[this.index]) || null },
     get knownCount() { return this.cards.filter(c => this.history[c.id] === true).length },
+    get remainingCount() { return this.cards.length - this.knownCount },
     get percent() { return this.cards.length ? Math.round(this.knownCount / this.cards.length * 100) : 0 },
-    reconcile(preferred = this.order[this.index]) {
-      const allowed = this.cards.filter(c => !this.unknownOnly || this.history[c.id] !== true).map(c => c.id)
-      if (this.shuffled) {
-        this.order = this.order.filter(id => allowed.includes(id))
-        this.order.push(...allowed.filter(id => !this.order.includes(id)))
-      } else this.order = allowed
+    get hasMore() { return this.cards.some(c => this.history[c.id] !== true && !this.batchIds.includes(c.id)) },
+    reconcile(preferred) {
+      const allowed = new Set(this.cards.filter(c => this.history[c.id] !== true).map(c => c.id))
+      this.order = this.batchIds.filter(id => allowed.has(id))
       const found = this.order.indexOf(preferred)
       this.index = found >= 0 ? found : Math.max(0, Math.min(this.index, this.order.length - 1))
       this.revealed = false
     },
-    setCards(next) { const current = this.current?.id; this.cards = [...next]; this.reconcile(current) },
-    restore(next) { this.history = cleanHistory(next); this.reconcile() },
-    setUnknownOnly(value) { this.unknownOnly = Boolean(value); this.reconcile() },
-    setRandom(value) {
-      this.shuffled = Boolean(value)
-      this.reconcile()
+    startBatch(preferred) {
+      const eligible = this.cards.filter(c => this.history[c.id] !== true).map(c => c.id)
       if (this.shuffled) {
-        for (let i = this.order.length - 1; i > 0; i--) {
+        for (let i = eligible.length - 1; i > 0; i--) {
           const j = Math.floor(random() * (i + 1))
-          ;[this.order[i], this.order[j]] = [this.order[j], this.order[i]]
+          ;[eligible[i], eligible[j]] = [eligible[j], eligible[i]]
         }
-        this.index = 0
       }
+      this.queue = eligible
+      this.selectBatch(preferred)
     },
+    selectBatch(preferred) {
+      const eligible = new Set(this.cards.filter(c => this.history[c.id] !== true).map(c => c.id))
+      this.queue = this.queue.filter(id => eligible.has(id))
+      this.batchIds = this.batchSize ? this.queue.slice(0, this.batchSize) : [...this.queue]
+      this.index = 0
+      this.reconcile(preferred)
+    },
+    nextBatch() {
+      const previous = new Set(this.batchIds)
+      this.queue = [...this.queue.filter(id => !previous.has(id)), ...this.queue.filter(id => previous.has(id))]
+      this.selectBatch()
+    },
+    setCards(next) { const current = this.current?.id; this.cards = [...next]; this.startBatch(current) },
+    restore(next) { const current = this.current?.id; this.history = cleanHistory(next); this.startBatch(current) },
+    setBatchSize(value) {
+      if (!validBatchSize(value)) return false
+      this.batchSize = value
+      this.startBatch()
+      return true
+    },
+    setRandom(value) { this.shuffled = Boolean(value); this.startBatch() },
     move(step) {
       this.index = this.order.length ? (this.index + step + this.order.length) % this.order.length : 0
       this.revealed = false
     },
     rate(value) {
       if (!this.current || !this.revealed || typeof value !== 'boolean') return false
+      const next = this.order[(this.index + 1) % this.order.length]
       this.history = { ...this.history, [this.current.id]: value }
-      if (this.unknownOnly && value) this.reconcile()
+      if (value) this.reconcile(next)
       else this.move(1)
       return true
     },
     reset() {
       const ids = new Set(this.cards.map(c => c.id))
       this.history = Object.fromEntries(Object.entries(this.history).filter(([id]) => !ids.has(id)))
-      this.index = 0
-      this.reconcile()
+      this.startBatch()
     }
   }
+  study.startBatch()
+  return study
 }
