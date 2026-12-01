@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "article_count": 219,
+  "article_count": 222,
   "asset_count": 130,
   "files": {
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/01_widthが箱ごとに決まる流れ.md": "49a1438bd4c03ceb819ff9f0cba7ff21aa3e4f679ad8076834f9ac6e8126e7e6",
@@ -347,11 +347,14 @@
     "07_画像/02_img/暗記/09_09_03_CSS-018_画面下部の中央固定_01.svg": "669bbb4a4182993590afdb5cb7b7e3b8766e510b3c2ce29f9da8e262865eae56",
     "07_画像/02_img/暗記/09_09_04_JS-018_クリックによるメニュー切り替え_01.svg": "0748f41d7313d154b804d24e1dc7ea7126757c4063f8d85a7e59111db743b341",
     "07_画像/02_img/暗記/09_09_05_JQ-021_指定セクションへのスクロール_01.svg": "e3c75412fe56720803804bb877070b0848276cea2096f72a77b7a1c43b1575f8",
-    "09_暗記/01_暗記の使い方.md": "728ca2e9dd45f7f4bd85a72699f01f75ce62fa70a815a1a08a94cd47a750c110",
-    "09_暗記/02_HTML.md": "986047cf99654a58fadea03227fb2cedbbb5090ca14f11ab2bf67af814024e78",
-    "09_暗記/03_CSS.md": "c635c2809117ee4c7d9fcb2ff199cd2fd2e969996034e9c6d0e07266896978b0",
-    "09_暗記/04_JavaScript.md": "2fb582dcbc939c82044e3545145e58c6ed6e4cf67f3da8a662ca0f04e2fd7f28",
+    "09_暗記/01_暗記の使い方.md": "0050d684c40572d332156ea353926707cd0f2f23bdb9b9bae6fe84bf67083098",
+    "09_暗記/02_HTML.md": "d8b67f37a004ac821b44e6fbc5dd8fc4c535ff2317c951c5fab197b0b4f7e0cb",
+    "09_暗記/03_CSS.md": "e5aecad95f0f9a823a80fa061f4f4182341f06b9fc62757ce31aeba9120b8c8b",
+    "09_暗記/04_JavaScript.md": "db47e559e5682afaf3556b902db0c2e3d676b546cb3595eaa9b6e92223002e73",
     "09_暗記/05_jQuery.md": "d43814ee496a2fcd311dec658e764e89af9cf67945df1f74d7d83af23f646ad4",
+    "09_暗記/07_Git・GitHub.md": "6b57b86cf58341edd970f568d5f23e48e4521b55cb6e0665639fc276f1d8c341",
+    "09_暗記/08_DevTools.md": "4b3b1633ed80501646abb16e84f58527026e442c21113beec468bbfed224e4af",
+    "09_暗記/09_Webの仕組み・公開.md": "c8e0620d116bb230e96f99f47fd92c7a4dfc1d72b7257f871a6c93a5a369623b",
     "index.md": "a4bfe57281a60aba3230b3c06c9bc817091bfa4153b982d9b360e79b52186359"
   },
   "linked_assets": [
@@ -1746,6 +1749,121 @@
     {
       "page": "03_詳細/01_HTML・CSS/10_flowとflow-root・独立したBFCを理解する.md",
       "url": "https://www.w3.org/TR/css-grid-1/#grid-containers",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/02_HTML.md",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/02_HTML.md",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Accessibility/HTML",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/02_HTML.md",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/03_CSS.md",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Box_model",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/03_CSS.md",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Flexible_box_layout",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/03_CSS.md",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout/Box_alignment",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/03_CSS.md",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Specificity",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/03_CSS.md",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Media_queries",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/04_JavaScript.md",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/04_JavaScript.md",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTMLInputElement/value",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/04_JavaScript.md",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Element/input_event",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/04_JavaScript.md",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/submit_event",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/07_Git・GitHub.md",
+      "url": "https://git-scm.com/docs",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/07_Git・GitHub.md",
+      "url": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/08_DevTools.md",
+      "url": "https://developer.chrome.com/docs/devtools/css/reference",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/08_DevTools.md",
+      "url": "https://developer.chrome.com/docs/devtools/overview",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/08_DevTools.md",
+      "url": "https://developer.chrome.com/docs/devtools/device-mode/",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/08_DevTools.md",
+      "url": "https://developer.chrome.com/docs/devtools/network/overview",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/09_Webの仕組み・公開.md",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/URL_API/Resolving_relative_references",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/09_Webの仕組み・公開.md",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/09_Webの仕組み・公開.md",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/09_Webの仕組み・公開.md",
+      "url": "https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/09_Webの仕組み・公開.md",
+      "url": "https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site",
       "embedded": false
     },
     {
