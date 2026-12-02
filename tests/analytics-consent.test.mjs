@@ -72,6 +72,7 @@ test('one choice removes the floating panel, stays hidden on remount and can be 
       button(view.root, 'アクセス解析の設定').props.onClick()
       await Vue.nextTick()
       assert.ok(panel(view.root))
+      assert.equal(button(view.root, '閉じる'), undefined)
       view.app.unmount()
     }
   } finally { globalThis.window = previous }

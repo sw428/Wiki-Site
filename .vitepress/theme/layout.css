@@ -37,3 +37,6 @@
     padding-left: var(--wiki-page-gutter);
   }
 }
+
+.Layout .VPNavBar { border-bottom: 0; }
+.Layout .VPNavBar .divider { display: none; }

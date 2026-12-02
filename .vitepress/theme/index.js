@@ -1,5 +1,5 @@
-import { Fragment, h, nextTick } from 'vue'
-import { inBrowser } from 'vitepress'
+import { h, nextTick } from 'vue'
+import { inBrowser, useData } from 'vitepress'
 import { attachAnalytics } from '../analytics.mjs'
 import AnalyticsConsent from './AnalyticsConsent.vue'
 import Flashcards from './Flashcards.vue'
@@ -11,7 +11,14 @@ import './layout.css'
 
 export default {
   extends: DefaultTheme,
-  Layout: () => h(Fragment, [h(DefaultTheme.Layout), h(AnalyticsConsent)]),
+  Layout: {
+    setup() {
+      const { frontmatter } = useData()
+      return () => h(DefaultTheme.Layout, null, {
+        [frontmatter.value.layout === 'flashcards' ? 'layout-bottom' : 'doc-after']: () => h(AnalyticsConsent)
+      })
+    }
+  },
   enhanceApp({ app, router }) {
     if (inBrowser) attachAnalytics(router, () => window.__wikiAnalytics, nextTick)
 

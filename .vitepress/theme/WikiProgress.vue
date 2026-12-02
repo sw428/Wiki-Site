@@ -2,7 +2,7 @@
 import { data as progress } from '../wiki-progress.data.js'
 
 const groups = progress.groups
-const metrics = ['概成率', '明瞭性整備率']
+const metrics = ['再整備率', '明瞭性整備率']
 </script>
 
 <template>

@@ -37,7 +37,6 @@ function select(value) {
         <button type="button" @click="select('denied')">{{ choice === 'granted' ? '許可を取り消す' : '許可しない' }}</button>
         <button type="button" @click="select('granted')">許可する</button>
       </div>
-      <button v-if="choice !== 'unknown'" type="button" class="analytics-close" @click="open = false">閉じる</button>
     </section>
 
   </aside>
@@ -56,8 +55,7 @@ function select(value) {
 .analytics button { min-height: 40px; padding: 8px 12px; border: 1px solid var(--vp-c-divider); border-radius: 6px; background: var(--vp-c-bg); cursor: pointer; }
 .analytics button:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
 .analytics-actions button { flex: 1; white-space: nowrap; }
-.analytics-close { margin-top: 10px; }
-.analytics-preferences { padding: 12px 24px 20px; color: var(--vp-c-text-2); text-align: center; font-size: 12px; }
+.analytics-preferences { padding: 12px 0 0; color: var(--vp-c-text-2); text-align: right; font-size: 12px; }
 .analytics-settings { color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .analytics-settings:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
 @media (max-width: 420px) { .analytics-panel { width: calc(100vw - 24px); } }
