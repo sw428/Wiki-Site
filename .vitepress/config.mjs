@@ -82,8 +82,9 @@ export default defineConfig({
   themeConfig: {
     siteTitle: 'Web制作・学習Wiki',
     sidebar: makeSidebar(),
-    nav: [{ text: 'ホーム', link: '/' }, { text: '暗記', link: '/09_暗記/01_暗記の使い方.html' }],
-    outline: { level: [2, 3], label: 'このページの目次' },
+    nav: [],
+    aside: false,
+    outline: false,
     docFooter: { prev: '前の記事', next: '次の記事' },
     sidebarMenuLabel: '記事を選ぶ',
     returnToTopLabel: '上に戻る',

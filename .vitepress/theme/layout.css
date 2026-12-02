@@ -1,0 +1,39 @@
+:root {
+  --wiki-page-width: 1200px;
+  --wiki-page-gutter: max(24px, calc((100vw - var(--wiki-page-width)) / 2));
+}
+
+@media (min-width: 960px) {
+  :root { --vp-sidebar-width: 240px; }
+  html:not(.wiki-sidebar-unpinned) .Layout .VPContent.has-sidebar {
+    margin-left: auto;
+    margin-right: auto;
+    width: calc(100% - 48px);
+    max-width: var(--wiki-page-width);
+    padding-left: var(--vp-sidebar-width);
+    padding-right: 0;
+  }
+  html:not(.wiki-sidebar-unpinned) .Layout .VPSidebar {
+    left: var(--wiki-page-gutter);
+    width: var(--vp-sidebar-width);
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .Layout .VPDoc { padding: 40px 32px 0; }
+  .Layout .VPDoc .content { min-width: 0; padding: 0 0 96px; }
+  .Layout .VPDoc .content-container { max-width: 880px; }
+  html:not(.wiki-sidebar-unpinned) .Layout .VPNavBar.has-sidebar .title {
+    left: var(--wiki-page-gutter);
+    width: var(--vp-sidebar-width);
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+  html:not(.wiki-sidebar-unpinned) .Layout .VPNavBar.has-sidebar .content {
+    padding-right: var(--wiki-page-gutter);
+    padding-left: calc(var(--wiki-page-gutter) + var(--vp-sidebar-width));
+  }
+  html:not(.wiki-sidebar-unpinned) .Layout .VPNavBar.has-sidebar .divider {
+    padding-right: var(--wiki-page-gutter);
+    padding-left: var(--wiki-page-gutter);
+  }
+}
