@@ -1,3 +1,8 @@
+export function blocksSwipe(target) {
+  const control = target?.closest?.('a, button, input, select, textarea')
+  return Boolean(control && !control.matches('.question, .controls button'))
+}
+
 export function createSwipe(now = () => Date.now()) {
   let start = null, suppressUntil = 0
   return {

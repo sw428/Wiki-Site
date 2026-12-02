@@ -4,8 +4,8 @@ import { useData, withBase } from 'vitepress'
 import { data as decks } from '../flashcards.data.js'
 import { defaultSelection, listPurposes, listTechnologies, listLevels, selectCards } from './flashcard-categories.mjs'
 import { createStudy, loadHistory, saveHistory, storageKey } from './flashcard-state.mjs'
-import { loadSettings, saveSettings, settingsKey } from './flashcard-settings.mjs'
-import { createSwipe } from './flashcard-swipe.mjs'
+import { batchSizeOptions, loadSettings, saveSettings, settingsKey } from './flashcard-settings.mjs'
+import { blocksSwipe, createSwipe } from './flashcard-swipe.mjs'
 
 const { page } = useData()
 const deck = computed(() => decks.find(item => item.path === page.value.relativePath))
@@ -22,7 +22,7 @@ function choosePurpose(value) {
 }
 function chooseTechnology(value) { selection.technology = value; selection.level = 'all' }
 const notice = ref(''), settingsNotice = ref(''), ready = ref(false), question = ref()
-const customBatchSize = ref(10)
+const batchSizes = computed(() => batchSizeOptions(selectedCards.value.length, study.batchSize))
 const swipe = createSwipe()
 const intro = withBase('/09_暗記/01_暗記の使い方.html')
 const currentStatus = computed(() => {
@@ -47,29 +47,17 @@ function rate(value) {
 function restoreSettings() {
   const result = loadSettings(() => window.localStorage)
   study.setBatchSize(result.batchSize)
-  if (result.batchSize > 0) customBatchSize.value = result.batchSize
   settingsNotice.value = result.error ? '問題数の設定を読み込めなかったため、10問ずつに戻しました。' : ''
 }
 function changeBatchSize(value) {
   if (!study.setBatchSize(value)) return
   swipe.cancel()
-  if (value > 0) customBatchSize.value = value
   settingsNotice.value = saveSettings(() => window.localStorage, value) ? ''
     : '問題数の設定を保存できません。この画面では変更した設定を使えます。'
 }
-function changeCount(event) {
-  const value = Number(event.target.value)
-  if (!Number.isSafeInteger(value) || value < 1) {
-    event.target.value = customBatchSize.value
-    settingsNotice.value = '問題数は1以上の整数で指定してください。'
-    return
-  }
-  changeBatchSize(value)
-}
 function startNextBatch() { study.nextBatch(); focusQuestion() }
 function beginSwipe(event) {
-  const control = event.target.closest?.('a, button, input, select, textarea')
-  swipe.begin(event, Boolean(control && !control.classList.contains('question')))
+  swipe.begin(event, blocksSwipe(event.target))
 }
 function endSwipe(event) {
   if (window.getSelection()?.isCollapsed === false) { swipe.cancel(); return }
@@ -129,13 +117,10 @@ onUnmounted(() => window.removeEventListener('storage', storageChanged))
     <fieldset class="options" :disabled="!ready">
       <legend>出題の設定</legend>
       <label>出題数
-        <select :value="study.batchSize === 0 ? 'all' : 'count'" @change="changeBatchSize($event.target.value === 'all' ? 0 : customBatchSize)">
-          <option value="count">問題数を指定</option>
-          <option value="all">未習得の全問</option>
+        <select :value="study.batchSize" @change="changeBatchSize(Number($event.target.value))">
+          <option v-for="count in batchSizes" :key="count" :value="count">{{ count }}問</option>
+          <option :value="0">未習得の全問</option>
         </select>
-      </label>
-      <label v-if="study.batchSize > 0">1セットの問題数
-        <input class="count" type="number" min="1" step="1" inputmode="numeric" :value="customBatchSize" @change="changeCount">問
       </label>
       <label><input type="checkbox" :checked="study.shuffled" @change="study.setRandom($event.target.checked)">ランダム順</label>
     </fieldset>
@@ -213,8 +198,7 @@ progress::-moz-progress-bar { background: var(--vp-c-brand-1); }
 .options legend { margin-bottom: 6px; font-weight: 600; }
 .options label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex-wrap: wrap; }
 input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--vp-c-brand-1); }
-.options select, .options .count { min-height: 44px; border: 1px solid var(--vp-c-divider); border-radius: 8px; padding: 8px; color: var(--vp-c-text-1); background: var(--vp-c-bg); font: inherit; }
-.options .count { width: 90px; }
+.options select { min-height: 44px; border: 1px solid var(--vp-c-divider); border-radius: 8px; padding: 8px; color: var(--vp-c-text-1); background: var(--vp-c-bg); font: inherit; }
 .study-note, .swipe-hint { color: var(--vp-c-text-2); font-size: 14px; margin: 8px 0; }
 .swipe-hint { text-align: center; }
 @media (hover: hover) and (pointer: fine) { .swipe-hint { display: none; } }
@@ -235,6 +219,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .answer :deep(pre) { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; }
 .controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px 20px; border-top: 1px solid var(--vp-c-divider); }
 .controls button { min-height: 44px; padding: 8px; font-size: 24px; line-height: 1; }
+.controls button:disabled { pointer-events: none; }
 button.primary { color: white; background: var(--vp-c-brand-1); border-color: var(--vp-c-brand-1); }
 button.primary:hover:not(:disabled) { background: var(--vp-c-brand-2); }
 .next-batch { width: 100%; margin-top: 10px; }

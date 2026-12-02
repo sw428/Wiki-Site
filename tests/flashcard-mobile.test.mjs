@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createStudy, loadHistory, saveHistory, storageKey } from '../.vitepress/theme/flashcard-state.mjs'
-import { loadSettings, saveSettings, settingsKey } from '../.vitepress/theme/flashcard-settings.mjs'
-import { createSwipe } from '../.vitepress/theme/flashcard-swipe.mjs'
+import { batchSizeOptions, loadSettings, normalizeBatchSize, saveSettings, settingsKey } from '../.vitepress/theme/flashcard-settings.mjs'
+import { blocksSwipe, createSwipe } from '../.vitepress/theme/flashcard-swipe.mjs'
 
 const cards = Array.from({ length: 25 }, (_, i) => ({ id: 'JS-' + String(i + 1).padStart(3, '0') }))
 const remember = study => { study.revealed = true; assert.equal(study.rate(true), true) }
@@ -109,7 +109,7 @@ test('problem-count preferences persist separately from history, including all m
   const saved = storage()
   saveHistory(() => saved, { 'JS-001': true })
   const history = saved.getItem(storageKey)
-  for (const value of [7, 0]) {
+  for (const value of [10, 30, 0]) {
     assert.equal(saveSettings(() => saved, value), true)
     assert.deepEqual(loadSettings(() => saved), { batchSize: value, error: false })
   }
@@ -181,4 +181,59 @@ test('a fresh intentional tap is not swallowed when no click followed the previo
   assert.equal(swipe.end(point(50)), 1)
   swipe.begin(point(100), true)
   assert.equal(swipe.consumeClick(), false)
+})
+
+test('count choices use tens, retain all mode and a larger saved choice without excessive options', () => {
+  assert.deepEqual(batchSizeOptions(0), [10])
+  assert.deepEqual(batchSizeOptions(8), [10])
+  assert.deepEqual(batchSizeOptions(25), [10, 20, 30])
+  assert.deepEqual(batchSizeOptions(56, 0), [10, 20, 30, 40, 50, 60])
+  assert.deepEqual(batchSizeOptions(25, 100000), [10, 20, 30, 100000])
+  assert.deepEqual(batchSizeOptions(8, 25), [10, 30])
+  assert.equal(normalizeBatchSize(0), 0)
+  assert.equal(normalizeBatchSize(7), 10)
+  assert.equal(normalizeBatchSize(25), 30)
+  assert.equal(normalizeBatchSize(30), 30)
+  assert.ok(Number.isSafeInteger(normalizeBatchSize(Number.MAX_SAFE_INTEGER)))
+})
+
+test('legacy count preferences migrate to tens while learning history and all mode stay intact', () => {
+  const saved = storage()
+  saveHistory(() => saved, { 'JS-001': true })
+  const before = saved.getItem(storageKey)
+  for (const [oldCount, expected] of [[7, 10], [25, 30], [30, 30], [0, 0]]) {
+    saved.setItem(settingsKey, JSON.stringify({ version: 1, batchSize: oldCount }))
+    assert.deepEqual(loadSettings(() => saved), { batchSize: expected, error: false })
+  }
+  assert.equal(saved.getItem(storageKey), before)
+})
+
+const swipeTarget = (kind) => ({
+  closest: () => kind === 'card' ? null : {
+    matches: selector => selector === '.question, .controls button' && ['question', 'rating', 'reveal'].includes(kind)
+  }
+})
+
+test('rating and reveal buttons allow swipes; links and form fields retain their own interaction', () => {
+  for (const kind of ['card', 'question', 'rating', 'reveal']) assert.equal(blocksSwipe(swipeTarget(kind)), false)
+  for (const kind of ['link', 'input', 'select', 'textarea', 'other-button']) assert.equal(blocksSwipe(swipeTarget(kind)), true)
+  assert.equal(blocksSwipe(null), false)
+})
+
+test('a swipe starting on a rating button navigates once without rating, while a tap still rates', () => {
+  const study = createStudy(cards), swipe = createSwipe(() => 0)
+  study.revealed = true
+  swipe.begin(point(200), blocksSwipe(swipeTarget('rating')))
+  const step = swipe.end(point(80))
+  assert.equal(step, 1)
+  study.move(step)
+  if (!swipe.consumeClick()) study.rate(true)
+  assert.equal(study.current.id, 'JS-002')
+  assert.deepEqual(study.history, {})
+  study.revealed = true
+  swipe.begin(point(200), blocksSwipe(swipeTarget('rating')))
+  assert.equal(swipe.end(point(198)), 0)
+  assert.equal(swipe.consumeClick(), false)
+  assert.equal(study.rate(true), true)
+  assert.equal(study.history['JS-002'], true)
 })
