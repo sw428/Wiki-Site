@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "article_count": 223,
+  "article_count": 222,
   "asset_count": 130,
   "files": {
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/01_widthが箱ごとに決まる流れ.md": "49a1438bd4c03ceb819ff9f0cba7ff21aa3e4f679ad8076834f9ac6e8126e7e6",
@@ -347,8 +347,7 @@
     "07_画像/02_img/暗記/09_09_03_CSS-018_画面下部の中央固定_01.svg": "669bbb4a4182993590afdb5cb7b7e3b8766e510b3c2ce29f9da8e262865eae56",
     "07_画像/02_img/暗記/09_09_04_JS-018_クリックによるメニュー切り替え_01.svg": "0748f41d7313d154b804d24e1dc7ea7126757c4063f8d85a7e59111db743b341",
     "07_画像/02_img/暗記/09_09_05_JQ-021_指定セクションへのスクロール_01.svg": "e3c75412fe56720803804bb877070b0848276cea2096f72a77b7a1c43b1575f8",
-    "09_暗記/01_暗記の使い方.md": "2250195123cf98e79c5ad0091f6c3392dd1206dc6e40f8541abad0fa3c127539",
-    "09_暗記/01_暗記カードの学習方針.md": "6c00d748e5ffde586b0c2085730f602106d5f1f03af82d9b367b80896ed76eb5",
+    "09_暗記/01_暗記の使い方.md": "e33b2d8a7f3e00da6ce214818e98c9b1ef06610752bd664edc7b55f8a475ee13",
     "09_暗記/02_HTML.md": "d8b67f37a004ac821b44e6fbc5dd8fc4c535ff2317c951c5fab197b0b4f7e0cb",
     "09_暗記/03_CSS.md": "e5aecad95f0f9a823a80fa061f4f4182341f06b9fc62757ce31aeba9120b8c8b",
     "09_暗記/04_JavaScript.md": "db47e559e5682afaf3556b902db0c2e3d676b546cb3595eaa9b6e92223002e73",
@@ -356,7 +355,7 @@
     "09_暗記/07_Git・GitHub.md": "6b57b86cf58341edd970f568d5f23e48e4521b55cb6e0665639fc276f1d8c341",
     "09_暗記/08_DevTools.md": "4b3b1633ed80501646abb16e84f58527026e442c21113beec468bbfed224e4af",
     "09_暗記/09_Webの仕組み・公開.md": "c8e0620d116bb230e96f99f47fd92c7a4dfc1d72b7257f871a6c93a5a369623b",
-    "index.md": "ad37038488ce000940a8b10f90e1c4c0ecc6d55384c8c582a14ca1abeaf21187"
+    "index.md": "eaa2cf7bcc83b06a8b153134631becf2041ce68d6ba93b2c763b84d080f9b350"
   },
   "linked_assets": [
     "07_画像/02_img/html-css/01_05_07_上下の負のmargin_上下指定.svg",
