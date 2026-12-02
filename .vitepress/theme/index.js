@@ -4,6 +4,7 @@ import { attachAnalytics } from '../analytics.mjs'
 import AnalyticsConsent from './AnalyticsConsent.vue'
 import Flashcards from './Flashcards.vue'
 import LearnedCards from './LearnedCards.vue'
+import StudyDemo from './StudyDemo.vue'
 import WikiProgress from './WikiProgress.vue'
 import DefaultTheme from 'vitepress/theme'
 import AnimationPlayer from './AnimationPlayer.vue'
@@ -26,6 +27,7 @@ export default {
     app.component('AnimationPlayer', AnimationPlayer)
     app.component('flashcards', Flashcards)
     app.component('LearnedCards', LearnedCards)
+    app.component('StudyDemo', StudyDemo)
     app.component('WikiProgress', WikiProgress)
   }
 }

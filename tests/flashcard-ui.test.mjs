@@ -83,7 +83,7 @@ function mount(component = Component, initial = null) {
   }
 }
 
-test('card-only mode hides surrounding UI, retains the chunk-to-navigation range, and restores without changing learning data', async () => {
+test('card-only mode hides surrounding UI, retains the chunk and card controls, and restores without changing learning data', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
@@ -93,7 +93,7 @@ test('card-only mode hides surrounding UI, retains the chunk-to-navigation range
     assert.equal(view.byClass('display-toggle').props['aria-pressed'], true)
     assert(view.classes.has('wiki-card-only'))
     for (const name of ['back', 'classification', 'summary', 'options', 'study-note', 'position']) assert.equal(view.byClass(name).style.display, 'none', name)
-    for (const name of ['chunk', 'question', 'navigation']) assert.notEqual(view.byClass(name).style.display, 'none', name)
+    for (const name of ['chunk', 'question', 'controls']) assert.notEqual(view.byClass(name).style.display, 'none', name)
     assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
     view.byClass('display-toggle').props.onClick()
     await Vue.nextTick()
@@ -111,7 +111,8 @@ test('shortcuts reveal, navigate and grade unrevealed cards with left for known 
     assert(view.press(' ').defaultPrevented)
     await Vue.nextTick()
     assert(view.byClass('answer'))
-    assert(view.press('Enter').defaultPrevented)
+    assert.equal(view.press('Enter').defaultPrevented, false)
+    assert(view.press('ArrowRight').defaultPrevented)
     await Vue.nextTick()
     assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
     assert.equal(view.byClass('answer'), undefined)
@@ -204,7 +205,7 @@ test('Backspace goes to the previous card, hides its answer and keeps editing ke
   const view = mount()
   try {
     await Vue.nextTick()
-    view.press('Enter')
+    view.press('ArrowRight')
     await Vue.nextTick()
     assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
     view.press(' ')
@@ -217,7 +218,7 @@ test('Backspace goes to the previous card, hides its answer and keeps editing ke
     await Vue.nextTick()
     assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
     assert.equal(view.byClass('answer'), undefined)
-    assert.equal(view.values.size, 0)
+    assert.equal(view.values.size, 1)
   } finally { view.dispose() }
 })
 
@@ -268,7 +269,7 @@ test('question numbers retain their original position after known cards are skip
   try {
     await Vue.nextTick()
     assert.equal(view.byClass('question-number').text, '問題1')
-    view.press('Enter')
+    view.press('ArrowRight')
     await Vue.nextTick()
     assert.equal(view.byClass('question-number').text, '問題2')
     view.press('Backspace')
@@ -276,7 +277,7 @@ test('question numbers retain their original position after known cards are skip
     view.press('ArrowLeft')
     await Vue.nextTick()
     assert.equal(view.byClass('question-number').text, '問題2')
-    view.press('Enter')
+    assert.equal(view.press('Enter').defaultPrevented, false)
     await Vue.nextTick()
     assert.equal(view.byClass('question-number').text, '問題2')
   } finally { view.dispose() }
@@ -285,4 +286,33 @@ test('question numbers retain their original position after known cards are skip
     await Vue.nextTick()
     assert.equal(restored.byClass('question-number').text, '問題2')
   } finally { restored.dispose() }
+})
+
+test('reordering the three bottom controls preserves learning data and restores the chosen order', async () => {
+  const view = mount()
+  const labels = () => {
+    const result = []
+    function walk(node) {
+      if (node.tag === 'button') result.push(node.props['aria-label'])
+      for (const child of node.children || []) walk(child)
+    }
+    walk(view.byClass('controls'))
+    return result
+  }
+  try {
+    await Vue.nextTick()
+    assert.deepEqual(labels(), ['覚えた', 'まだ覚えていない', '答えを見る'])
+    view.byClass('controls-order-select').props.onChange({ target: { value: 'reveal-known-unknown' } })
+    await Vue.nextTick()
+    assert.deepEqual(labels(), ['答えを見る', '覚えた', 'まだ覚えていない'])
+    assert.equal(view.byClass('question-number').text, '問題1')
+    assert.deepEqual(loadHistory(() => view.storage).history, {})
+    view.byClass('display-toggle').props.onClick()
+    await Vue.nextTick()
+    assert.notEqual(view.byClass('controls-order').style.display, 'none')
+    view.values.set('sw428.wiki.flashcards.controls-order.v1', 'unknown-reveal-known')
+    view.listeners.get('storage')({ key: null })
+    await Vue.nextTick()
+    assert.deepEqual(labels(), ['まだ覚えていない', '答えを見る', '覚えた'])
+  } finally { view.dispose() }
 })

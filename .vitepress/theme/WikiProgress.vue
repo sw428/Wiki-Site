@@ -9,7 +9,7 @@ const metrics = ['再整備率']
   <section class="progress" aria-labelledby="wiki-progress-title">
     <header>
       <h4 id="wiki-progress-title">Wikiの整備状況</h4>
-      <p>知識の構造化から、第三者にも理解しやすい資料へ。</p>
+      <p>知識の構造化から、理解しやすい資料へ。</p>
     </header>
     <div v-for="group in groups" :key="group.key" class="group">
       <h5>{{ group.title }}</h5>

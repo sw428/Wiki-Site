@@ -28,3 +28,17 @@ export function saveSettings(getStorage, batchSize) {
   try { getStorage().setItem(settingsKey, JSON.stringify({ version: 1, batchSize })); return true }
   catch { return false }
 }
+
+export const controlsOrderKey = 'sw428.wiki.flashcards.controls-order.v1'
+export const controlsOrderOptions = [{"value":"known-unknown-reveal","label":"○ × めくる"},{"value":"known-reveal-unknown","label":"○ めくる ×"},{"value":"unknown-known-reveal","label":"× ○ めくる"},{"value":"unknown-reveal-known","label":"× めくる ○"},{"value":"reveal-known-unknown","label":"めくる ○ ×"},{"value":"reveal-unknown-known","label":"めくる × ○"}]
+export function loadControlsOrder(getStorage) {
+  try {
+    const value = getStorage().getItem(controlsOrderKey)
+    return controlsOrderOptions.some(option => option.value === value) ? value : controlsOrderOptions[0].value
+  } catch { return controlsOrderOptions[0].value }
+}
+export function saveControlsOrder(getStorage, value) {
+  if (!controlsOrderOptions.some(option => option.value === value)) return false
+  try { getStorage().setItem(controlsOrderKey, value); return true }
+  catch { return false }
+}

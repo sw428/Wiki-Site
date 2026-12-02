@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createStudy, loadHistory, saveHistory, storageKey } from '../.vitepress/theme/flashcard-state.mjs'
-import { batchSizeOptions, loadSettings, normalizeBatchSize, saveSettings, settingsKey } from '../.vitepress/theme/flashcard-settings.mjs'
+import { batchSizeOptions, loadSettings, normalizeBatchSize, saveSettings, settingsKey, controlsOrderOptions, loadControlsOrder, saveControlsOrder } from '../.vitepress/theme/flashcard-settings.mjs'
 import { blocksSwipe, createSwipe } from '../.vitepress/theme/flashcard-swipe.mjs'
 
 const cards = Array.from({ length: 25 }, (_, i) => ({ id: 'JS-' + String(i + 1).padStart(3, '0') }))
@@ -248,4 +248,18 @@ test('either rating can be recorded without revealing the answer and the next ca
   assert.equal(study.history['JS-002'], true)
   assert.equal(study.current.id, 'JS-003')
   assert.equal(study.revealed, false)
+})
+
+test('button-order preferences validate all permutations and tolerate unavailable or invalid storage', () => {
+  const saved = storage()
+  const valid = controlsOrderOptions.map(option => option.value)
+  assert.equal(new Set(valid).size, 6)
+  for (const value of valid) {
+    assert.equal(saveControlsOrder(() => saved, value), true)
+    assert.equal(loadControlsOrder(() => saved), value)
+  }
+  assert.equal(saveControlsOrder(() => saved, 'known-known-reveal'), false)
+  assert.equal(loadControlsOrder(() => ({ getItem: () => 'invalid' })), valid[0])
+  assert.equal(loadControlsOrder(() => { throw Error('security') }), valid[0])
+  assert.equal(saveControlsOrder(() => ({ setItem() { throw Error('quota') } }), valid[0]), false)
 })

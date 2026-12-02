@@ -47,3 +47,8 @@
 @media (max-width: 600px) {
   .Layout.wiki-flashcards .VPNavBar .wrapper { padding: 0 14px; }
 }
+
+.Layout.wiki-flashcards .analytics-preferences { width: 100%; max-width: 880px; margin: 0 auto; padding: 12px 24px 24px; }
+@media (max-width: 600px) {
+  .Layout.wiki-flashcards .analytics-preferences { padding-right: 14px; padding-left: 14px; }
+}
