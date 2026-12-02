@@ -1,3 +1,4 @@
+import { analyticsHead } from './analytics.mjs'
 import { isDeckPath, deckAssets } from './flashcards.mjs'
 import { defineConfig } from 'vitepress'
 import { readFileSync, mkdirSync, copyFileSync } from 'node:fs'
@@ -36,14 +37,7 @@ export default defineConfig({
   description: 'HTML・CSSの仕組みと実装を学ぶノート',
   lang: 'ja-JP',
   base,
-  head: [
-    ['script', { async: '', src: 'https://www.googletagmanager.com/gtm.js?id=GTM-N7WQ3WMB' }],
-    ['script', {}, `
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-`]
-  ],
+  head: [analyticsHead(process.env.NODE_ENV === 'production')],
   srcDir: 'docs',
   outDir: 'site',
   cacheDir: '.vitepress/cache',

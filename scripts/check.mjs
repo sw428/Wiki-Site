@@ -52,7 +52,7 @@ export function checkSite(root = ROOT, base = process.env.SITE_BASE || '/') {
   for (const [rel, page] of pages) {
     for (const { tag, key, ref } of page.refs) {
       if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(ref)) {
-        const googleTag = tag === 'script' && key === 'src' && ref === 'https://www.googletagmanager.com/gtm.js?id=GTM-N7WQ3WMB'
+        const googleTag = tag === 'script' && key === 'src' && ref === 'https://www.googletagmanager.com/gtm.js?id=GTM-MHTPSCW9'
         if (!googleTag && (tag !== 'a' || !/^https?:|^mailto:/i.test(ref))) problems.push(rel + ': external resource or unsupported scheme: ' + ref.slice(0, 180))
         continue
       }
