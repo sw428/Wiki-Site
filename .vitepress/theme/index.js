@@ -3,6 +3,7 @@ import { inBrowser, useData } from 'vitepress'
 import { attachAnalytics } from '../analytics.mjs'
 import AnalyticsConsent from './AnalyticsConsent.vue'
 import Flashcards from './Flashcards.vue'
+import LearnedCards from './LearnedCards.vue'
 import WikiProgress from './WikiProgress.vue'
 import DefaultTheme from 'vitepress/theme'
 import AnimationPlayer from './AnimationPlayer.vue'
@@ -14,7 +15,7 @@ export default {
   Layout: {
     setup() {
       const { frontmatter } = useData()
-      return () => h(DefaultTheme.Layout, null, {
+      return () => h(DefaultTheme.Layout, { class: { 'wiki-flashcards': frontmatter.value.layout === 'flashcards' } }, {
         [frontmatter.value.layout === 'flashcards' ? 'layout-bottom' : 'doc-after']: () => h(AnalyticsConsent)
       })
     }
@@ -24,6 +25,7 @@ export default {
 
     app.component('AnimationPlayer', AnimationPlayer)
     app.component('flashcards', Flashcards)
+    app.component('LearnedCards', LearnedCards)
     app.component('WikiProgress', WikiProgress)
   }
 }

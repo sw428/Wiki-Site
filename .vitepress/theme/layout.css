@@ -40,3 +40,10 @@
 
 .Layout .VPNavBar { border-bottom: 0; }
 .Layout .VPNavBar .divider { display: none; }
+
+/* Align the home link with the flashcard page's introductory link. */
+.Layout.wiki-flashcards .VPNavBar .wrapper { padding: 0 24px; }
+.Layout.wiki-flashcards .VPNavBar .container { max-width: 832px; }
+@media (max-width: 600px) {
+  .Layout.wiki-flashcards .VPNavBar .wrapper { padding: 0 14px; }
+}

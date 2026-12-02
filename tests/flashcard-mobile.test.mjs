@@ -32,7 +32,6 @@ test('known cards are excluded immediately and stay excluded after navigation, s
 test('a set keeps its membership without filling the gap after a card is learned', () => {
   const study = createStudy(cards, {}, () => 0, 3)
   assert.deepEqual(study.order, ['JS-001', 'JS-002', 'JS-003'])
-  assert.equal(study.rate(true), false)
   remember(study)
   assert.deepEqual(study.order, ['JS-002', 'JS-003'])
   study.revealed = true
@@ -236,4 +235,17 @@ test('a swipe starting on a rating button navigates once without rating, while a
   assert.equal(swipe.consumeClick(), false)
   assert.equal(study.rate(true), true)
   assert.equal(study.history['JS-002'], true)
+})
+
+test('either rating can be recorded without revealing the answer and the next card stays hidden', () => {
+  const study = createStudy(cards.slice(0, 3))
+  assert.equal(study.revealed, false)
+  assert.equal(study.rate(false), true)
+  assert.equal(study.history['JS-001'], false)
+  assert.equal(study.current.id, 'JS-002')
+  assert.equal(study.revealed, false)
+  assert.equal(study.rate(true), true)
+  assert.equal(study.history['JS-002'], true)
+  assert.equal(study.current.id, 'JS-003')
+  assert.equal(study.revealed, false)
 })

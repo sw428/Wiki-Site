@@ -34,6 +34,7 @@ watch(cardOnly, value => document.documentElement.classList.toggle('wiki-card-on
 watch([() => study.current, notice, settingsNotice], ([card, warning, settingsWarning]) => {
   if (!card || warning || settingsWarning) cardOnly.value = false
 })
+const learned = withBase('/09_暗記/01_覚えたリスト.html')
 const intro = withBase('/09_暗記/01_暗記の使い方.html')
 const currentStatus = computed(() => {
   const value = study.history[study.current?.id]
@@ -88,12 +89,12 @@ function keyboard(event) {
   if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !ready.value || !study.current) return
   const control = event.target?.closest?.('a, button, input, select, textarea, [contenteditable], [role="textbox"]')
   if (event.target?.isContentEditable || (control && !control.matches('.question, .controls button'))) return
-  if (!['ArrowLeft', 'ArrowRight', ' ', 'Enter'].includes(event.key)) return
+  if (!['ArrowLeft', 'ArrowRight', ' ', 'Enter', 'Backspace'].includes(event.key)) return
   event.preventDefault()
   swipe.cancel()
   if (event.key === ' ') study.revealed = !study.revealed
-  else if (event.key === 'Enter') { study.move(1); focusQuestion() }
-  else if (study.revealed) rate(event.key === 'ArrowLeft')
+  else if (event.key === 'Enter' || event.key === 'Backspace') { study.move(event.key === 'Enter' ? 1 : -1); focusQuestion() }
+  else rate(event.key === 'ArrowLeft')
 }
 function storageChanged(event) {
   if (event.key === settingsKey || event.key === null) restoreSettings()
@@ -135,7 +136,10 @@ onUnmounted(() => {
     </fieldset>
     <div v-show="!cardOnly" class="summary" aria-live="polite">
       <div class="set-progress"><span class="eyebrow">このセット</span><p v-if="study.order.length"><strong>{{ study.index + 1 }}</strong> / {{ study.order.length }} 問</p><p v-else>{{ study.cards.length ? '完了' : '準備中' }}</p></div>
-      <button type="button" class="reset" :disabled="!ready || !study.cards.length" @click="reset">覚えた問題もリセットして再出題</button>
+      <div class="history-actions">
+        <button type="button" class="reset" :disabled="!ready || !study.cards.length" @click="reset">リセット</button>
+        <a class="learned-link" :href="learned">覚えたリスト</a>
+      </div>
       <div class="mastery"><span class="eyebrow">習得率 {{ study.percent }}%・覚えた {{ study.knownCount }} 問</span><progress :value="study.knownCount" :max="study.cards.length || 1" aria-label="選択範囲の習得率" /></div>
     </div>
     <fieldset v-show="!cardOnly" class="options" :disabled="!ready">
@@ -152,7 +156,7 @@ onUnmounted(() => {
     <p v-show="!cardOnly" v-if="settingsNotice" class="notice" role="status">{{ settingsNotice }}</p>
     <p v-if="!ready" class="loading" role="status">学習履歴を読み込んでいます。</p>
     <template v-else-if="study.current">
-      <div v-show="!cardOnly" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span>{{ currentStatus }}</span></div>
+      <div v-show="!cardOnly" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span class="key-guide">← ○ / → × / Space めくる / Enter 次へ / BS 前へ</span><span>{{ currentStatus }}</span></div>
       <p v-if="study.current.level !== null" class="chunk">チャンクレベル {{ study.current.level }}</p>
       <div class="card" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
         <div class="card-display">
@@ -168,8 +172,8 @@ onUnmounted(() => {
           <p class="eyebrow">答え</p><div v-html="study.current.answerHtml" />
         </div>
         <div class="controls">
-          <button type="button" class="primary" aria-keyshortcuts="ArrowLeft" aria-label="覚えた" title="覚えた" :disabled="!study.revealed" @click="rate(true)"><span aria-hidden="true">○</span></button>
-          <button type="button" aria-keyshortcuts="ArrowRight" aria-label="まだ覚えていない" title="まだ覚えていない" :disabled="!study.revealed" @click="rate(false)"><span aria-hidden="true">×</span></button>
+          <button type="button" class="primary" aria-keyshortcuts="ArrowLeft" aria-label="覚えた" title="覚えた" @click="rate(true)"><span aria-hidden="true">○</span></button>
+          <button type="button" aria-keyshortcuts="ArrowRight" aria-label="まだ覚えていない" title="まだ覚えていない" @click="rate(false)"><span aria-hidden="true">×</span></button>
           <button type="button" class="reveal" aria-keyshortcuts="Space" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
             :aria-label="study.revealed ? '答えを隠す' : '答えを見る'" :title="study.revealed ? '答えを隠す' : '答えを見る'"
             @click="study.revealed = !study.revealed"><span aria-hidden="true">↻</span></button>
@@ -179,7 +183,7 @@ onUnmounted(() => {
       <div v-if="study.revealed && study.current.referenceHtml" class="references" v-html="study.current.referenceHtml" />
       <p class="swipe-hint">左スワイプで次へ・右スワイプで前へ</p>
       <div class="navigation">
-        <button type="button" @click="study.move(-1)">前の問題</button>
+        <button type="button" aria-keyshortcuts="Backspace" @click="study.move(-1)">前の問題</button>
         <button type="button" aria-keyshortcuts="Enter" @click="study.move(1)">次の問題</button>
       </div>
       <button v-show="!cardOnly" v-if="study.hasMore" type="button" class="next-batch" @click="startNextBatch">次のセットへ</button>
@@ -187,7 +191,7 @@ onUnmounted(() => {
     <div v-else class="empty" role="status">
       <h2>{{ study.hasMore ? 'このセットをすべて覚えました' : study.cards.length ? '全問、習得済みです' : selection.technology ? 'この技術分野の問題は準備中です' : 'この用途の問題は準備中です' }}</h2>
       <p v-if="study.hasMore">未習得の問題は、あと{{ study.remainingCount }}問あります。</p>
-      <p v-else>{{ study.cards.length ? 'もう一度出題するには、上の履歴リセットを使ってください。' : '問題が追加されると、ここから学習できます。' }}</p>
+      <p v-else>{{ study.cards.length ? 'もう一度出題するには、上の「リセット」を使ってください。' : '問題が追加されると、ここから学習できます。' }}</p>
       <button v-if="study.hasMore" type="button" class="primary" @click="startNextBatch">次のセットへ</button>
     </div>
     <p v-show="!cardOnly" v-if="notice" class="notice" role="status">{{ notice }}</p>
@@ -225,7 +229,8 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--vp-c-bra
 .study-note, .swipe-hint { color: var(--vp-c-text-2); font-size: 14px; margin: 8px 0; }
 .swipe-hint { text-align: center; }
 @media (hover: hover) and (pointer: fine) { .swipe-hint { display: none; } }
-.position { display: flex; justify-content: space-between; gap: 12px; color: var(--vp-c-text-2); font-size: 14px; margin-bottom: 6px; }
+.position { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; color: var(--vp-c-text-2); font-size: 14px; margin-bottom: 6px; }
+.key-guide { font-size: 12px; }
 .chunk, .dependencies { margin: 6px 0; font-size: 14px; color: var(--vp-c-text-2); overflow-wrap: anywhere; }
 .answer :deep(img) { display: block; max-width: 100%; height: auto; margin: 10px 0; }
 .card-display { display: flex; justify-content: flex-end; padding: 6px 12px 0; }
@@ -258,7 +263,10 @@ button.primary:hover:not(:disabled) { background: var(--vp-c-brand-2); }
 .empty h2 { font-size: 23px; font-weight: 600; }
 .empty p { margin: 8px 0 12px; }
 .notice { padding: 12px; margin-top: 10px; background: var(--vp-c-bg-soft); border-left: 4px solid var(--vp-c-brand-1); }
-.reset { grid-column: 2; grid-row: 1; justify-self: end; align-self: start; max-width: 100%; display: inline-block; border: 0; padding: 0; margin: 0; font-size: 12px; line-height: 1.5; text-align: right; text-decoration: underline; text-underline-offset: 4px; }
+.history-actions { grid-column: 2; grid-row: 1; justify-self: end; display: grid; justify-items: end; gap: 4px; }
+.learned-link { color: var(--vp-c-brand-1); text-decoration: underline; font-size: 12px; }
+.reset { max-width: 100%; display: inline-block; border: 1px solid var(--vp-c-brand-1); padding: 8px 12px; margin: 0; font-size: 12px; line-height: 1.5; text-align: right; color: white; background: var(--vp-c-brand-1); }
+.reset:hover:not(:disabled) { background: var(--vp-c-brand-2); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 @media (max-width: 600px) {
   .flashcards { padding: 12px 14px 24px; }

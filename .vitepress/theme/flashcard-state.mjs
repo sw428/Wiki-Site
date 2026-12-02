@@ -75,7 +75,7 @@ export function createStudy(cards = [], history = {}, random = Math.random, batc
       this.revealed = false
     },
     rate(value) {
-      if (!this.current || !this.revealed || typeof value !== 'boolean') return false
+      if (!this.current || typeof value !== 'boolean') return false
       const next = this.order[(this.index + 1) % this.order.length]
       this.history = { ...this.history, [this.current.id]: value }
       if (value) this.reconcile(next)

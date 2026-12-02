@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import * as Vue from 'vue'
 import { parse, compileScript } from '@vue/compiler-sfc'
-import { loadHistory } from '../.vitepress/theme/flashcard-state.mjs'
+import { loadHistory, storageKey } from '../.vitepress/theme/flashcard-state.mjs'
 
 const componentUrl = new URL('../.vitepress/theme/Flashcards.vue', import.meta.url)
 const fixture = [{ path: 'deck.md', title: 'HTML単語帳', technology: 'HTML', purposes: ['Web制作'], cards: [1, 2].map(i => ({
@@ -12,22 +12,27 @@ const fixture = [{ path: 'deck.md', title: 'HTML単語帳', technology: 'HTML', 
 const moduleUrl = source => 'data:text/javascript;base64,' + Buffer.from(source).toString('base64')
 const mockData = moduleUrl('export const data = ' + JSON.stringify(fixture))
 const mockVitePress = moduleUrl('export const useData = () => globalThis.__flashcardUiData; export const withBase = value => value')
+async function compileComponent(componentUrl) {
 const { descriptor } = parse(fs.readFileSync(componentUrl, 'utf8'))
 const compiled = compileScript(descriptor, { id: 'flashcard-ui-test', inlineTemplate: true }).content
   .replace(/from (['"])vue\1/g, 'from ' + JSON.stringify(import.meta.resolve('vue')))
   .replace(/from (['"])vitepress\1/g, 'from ' + JSON.stringify(mockVitePress))
   .replace(/from (['"])\.\.\/flashcards\.data\.js\1/g, 'from ' + JSON.stringify(mockData))
   .replace(/from (['"])(\.{1,2}\/[^'"]+)\1/g, (_all, _quote, relative) => 'from ' + JSON.stringify(new URL(relative, componentUrl).href))
-const Component = (await import(moduleUrl(compiled))).default
+return (await import(moduleUrl(compiled))).default
+
+}
+const Component = await compileComponent(componentUrl)
+const LearnedComponent = await compileComponent(new URL('../.vitepress/theme/LearnedCards.vue', import.meta.url))
 
 function find(node, predicate) {
   if (predicate(node)) return node
   for (const child of node.children ?? []) { const found = find(child, predicate); if (found) return found }
 }
 const hasClass = (node, name) => (node.props?.class ?? '').split(/\s+/).includes(name)
-function mount() {
+function mount(component = Component, initial = null) {
   const previous = { window: globalThis.window, document: globalThis.document, data: globalThis.__flashcardUiData }
-  const values = new Map(), listeners = new Map(), classes = new Set()
+  const values = new Map(initial === null ? [] : [[storageKey, initial]]), listeners = new Map(), classes = new Set()
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) }
   globalThis.window = {
     localStorage: storage, scrollTo() {}, confirm: () => true,
@@ -59,7 +64,7 @@ function mount() {
     parentNode: node => node.parent,
     nextSibling: node => node.parent?.children[node.parent.children.indexOf(node) + 1] ?? null
   })
-  const root = { children: [] }, app = renderer.createApp(Component)
+  const root = { children: [] }, app = renderer.createApp(component)
   app.mount(root)
   let mounted = true
   return {
@@ -99,14 +104,10 @@ test('card-only mode hides surrounding UI, retains the chunk-to-navigation range
   } finally { view.dispose() }
 })
 
-test('shortcuts reveal, move, and grade with left for known and right for unknown, without grading an unseen answer', async () => {
+test('shortcuts reveal, navigate and grade unrevealed cards with left for known and right for unknown', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
-    view.press('ArrowLeft')
-    await Vue.nextTick()
-    assert.equal(view.values.size, 0)
-    assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
     assert(view.press(' ').defaultPrevented)
     await Vue.nextTick()
     assert(view.byClass('answer'))
@@ -114,18 +115,18 @@ test('shortcuts reveal, move, and grade with left for known and right for unknow
     await Vue.nextTick()
     assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
     assert.equal(view.byClass('answer'), undefined)
-    view.press(' ')
-    await Vue.nextTick()
     view.press('ArrowRight')
     await Vue.nextTick()
     assert.equal(loadHistory(() => view.storage).history['HTML-002'], false)
     assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
-    view.press(' ')
-    await Vue.nextTick()
+    assert.equal(view.byClass('answer'), undefined)
     view.press('ArrowLeft')
     await Vue.nextTick()
     assert.equal(loadHistory(() => view.storage).history['HTML-001'], true)
     assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
+    view.press(' ')
+    await Vue.nextTick()
+    assert(view.byClass('answer'))
   } finally { view.dispose() }
 })
 
@@ -177,5 +178,87 @@ test('leaving the card page clears the site visibility class and unregisters key
     view.unmount()
     assert(!view.classes.has('wiki-card-only'))
     assert.equal(view.listeners.size, 0)
+  } finally { view.dispose() }
+})
+
+test('both rating buttons are enabled before revealing and the key guide sits beside the remaining count', async () => {
+  const view = mount()
+  try {
+    await Vue.nextTick()
+    const position = view.byClass('position')
+    assert(position.children.includes(view.byClass('key-guide')))
+    for (const label of ['まだ覚えていない', '覚えた']) {
+      assert.equal(view.byClass('answer'), undefined)
+      const control = find(view.root, node => node.tag === 'button' && node.props?.['aria-label'] === label)
+      assert.notEqual(control.props.disabled, true)
+      control.props.onClick()
+      await Vue.nextTick()
+    }
+    const history = loadHistory(() => view.storage).history
+    assert.equal(history['HTML-001'], false)
+    assert.equal(history['HTML-002'], true)
+  } finally { view.dispose() }
+})
+
+test('Backspace goes to the previous card, hides its answer and keeps editing keys untouched', async () => {
+  const view = mount()
+  try {
+    await Vue.nextTick()
+    view.press('Enter')
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
+    view.press(' ')
+    await Vue.nextTick()
+    assert(view.byClass('answer'))
+    assert.equal(view.press('Backspace', { target: { closest: () => ({ matches: () => false }) } }).defaultPrevented, false)
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
+    assert(view.press('Backspace').defaultPrevented)
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
+    assert.equal(view.byClass('answer'), undefined)
+    assert.equal(view.values.size, 0)
+  } finally { view.dispose() }
+})
+
+test('reset stays short and its learned-list link follows it in the same action area', async () => {
+  const view = mount()
+  try {
+    await Vue.nextTick()
+    const actions = view.byClass('history-actions')
+    assert.equal(view.byClass('reset').text, 'リセット')
+    const link = view.byClass('learned-link')
+    assert.equal(link.text, '覚えたリスト')
+    assert.equal(link.props.href, '/09_暗記/01_覚えたリスト.html')
+    assert(actions.children.indexOf(view.byClass('reset')) < actions.children.indexOf(link))
+  } finally { view.dispose() }
+})
+
+test('learned page displays only saved known cards and responds to history changes without writing history', async () => {
+  const raw = JSON.stringify({ version: 1, cards: { 'HTML-001': true, 'HTML-002': false } })
+  const view = mount(LearnedComponent, raw)
+  try {
+    await Vue.nextTick()
+    assert.equal(view.byClass('learned-count').text, '覚えた問題 1 問')
+    assert.equal(view.byClass('learned-question').props.innerHTML, '問題1')
+    assert.equal(view.byClass('learned-answer').props.innerHTML, '答え1')
+    assert.equal(view.values.get(storageKey), raw)
+    view.values.set(storageKey, JSON.stringify({ version: 1, cards: {} }))
+    view.listeners.get('storage')({ key: storageKey })
+    await Vue.nextTick()
+    assert.equal(view.byClass('learned-card'), undefined)
+    assert(view.byClass('learned-empty'))
+    view.unmount()
+    assert.equal(view.listeners.size, 0)
+  } finally { view.dispose() }
+})
+
+test('unreadable history shows a notice on the learned page and preserves the stored value', async () => {
+  const view = mount(LearnedComponent, 'broken')
+  try {
+    await Vue.nextTick()
+    assert(view.byClass('notice'))
+    assert.equal(view.byClass('learned-card'), undefined)
+    assert.equal(view.values.get(storageKey), 'broken')
   } finally { view.dispose() }
 })

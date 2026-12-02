@@ -55,7 +55,6 @@ test('history follows IDs through editing, reordering, additions and removals', 
 test('unknown pool includes unanswered cards and completing one does not skip the next', () => {
   const study = createStudy(cards, { 'JS-001': true, 'JS-002': false })
   assert.deepEqual(study.order, ['JS-002', 'JS-003'])
-  assert.equal(study.rate(true), false)
   study.revealed = true
   assert.equal(study.rate(true), true)
   assert.equal(study.current.id, 'JS-003')
