@@ -86,9 +86,7 @@ onUnmounted(() => window.removeEventListener('storage', storageChanged))
   <section class="flashcards" aria-labelledby="flashcard-title">
     <a class="back" :href="intro">暗記の使い方</a>
     <header>
-      <p class="eyebrow">思い出して、確かめる</p>
       <h1 id="flashcard-title">{{ selection.technology ? selection.technology + '単語帳' : '暗記カード' }}</h1>
-      <p class="lead">答えを思い出してから確認し、覚えたかどうかを記録しましょう。</p>
     </header>
     <fieldset class="classification" :disabled="!ready">
       <legend>学習する範囲</legend>
@@ -111,7 +109,8 @@ onUnmounted(() => window.removeEventListener('storage', storageChanged))
       </label>
     </fieldset>
     <div class="summary" aria-live="polite">
-      <div><span class="eyebrow">このセット</span><p v-if="study.order.length"><strong>{{ study.index + 1 }}</strong> / {{ study.order.length }} 問</p><p v-else>{{ study.cards.length ? '完了' : '準備中' }}</p></div>
+      <div class="set-progress"><span class="eyebrow">このセット</span><p v-if="study.order.length"><strong>{{ study.index + 1 }}</strong> / {{ study.order.length }} 問</p><p v-else>{{ study.cards.length ? '完了' : '準備中' }}</p></div>
+      <button type="button" class="reset" :disabled="!ready || !study.cards.length" @click="reset">覚えた問題もリセットして再出題</button>
       <div class="mastery"><span class="eyebrow">習得率 {{ study.percent }}%・覚えた {{ study.knownCount }} 問</span><progress :value="study.knownCount" :max="study.cards.length || 1" aria-label="選択範囲の習得率" /></div>
     </div>
     <fieldset class="options" :disabled="!ready">
@@ -164,11 +163,6 @@ onUnmounted(() => window.removeEventListener('storage', storageChanged))
       <button v-if="study.hasMore" type="button" class="primary" @click="startNextBatch">次のセットへ</button>
     </div>
     <p v-if="notice" class="notice" role="status">{{ notice }}</p>
-    <footer>
-      <p>履歴と問題数の設定はこのブラウザに保存されます。</p>
-      <p>リセットは選択中の用途・技術分野・レベルの全問題が対象です。</p>
-      <button type="button" class="reset" :disabled="!ready || !study.cards.length" @click="reset">覚えた問題をリセット</button>
-    </footer>
   </section>
 </template>
 
@@ -187,9 +181,10 @@ h1 { font-size: clamp(24px, 4vw, 34px); font-weight: 700; line-height: 1.45; mar
   .classification { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .classification label:last-child { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
 }
-.summary { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; padding: 10px 16px; background: var(--vp-c-bg-soft); border: 1px solid var(--vp-c-divider); border-radius: 12px; }
+.summary { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; row-gap: 4px; align-items: center; padding: 10px 16px; background: var(--vp-c-bg-soft); border: 1px solid var(--vp-c-divider); border-radius: 12px; }
+.set-progress { grid-row: 1 / 3; }
 .summary strong { font-size: 26px; color: var(--vp-c-brand-1); }
-.mastery { display: grid; min-width: 0; gap: 6px; }
+.mastery { grid-column: 2; grid-row: 2; display: grid; min-width: 0; gap: 6px; }
 progress { display: block; width: 100%; height: 12px; border: 0; border-radius: 20px; overflow: hidden; background: var(--vp-c-divider); accent-color: var(--vp-c-brand-1); }
 progress::-webkit-progress-bar { background: var(--vp-c-divider); }
 progress::-webkit-progress-value { background: var(--vp-c-brand-1); }
@@ -231,13 +226,12 @@ button.primary:hover:not(:disabled) { background: var(--vp-c-brand-2); }
 .empty h2 { font-size: 23px; font-weight: 600; }
 .empty p { margin: 8px 0 12px; }
 .notice { padding: 12px; margin-top: 10px; background: var(--vp-c-bg-soft); border-left: 4px solid var(--vp-c-brand-1); }
-footer { text-align: left; margin-top: 16px; border-top: 1px solid var(--vp-c-divider); padding-top: 12px; color: var(--vp-c-text-2); font-size: 14px; }
-.reset { display: inline-block; border: 0; padding: 8px 0; margin-top: 8px; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.reset { grid-column: 2; grid-row: 1; justify-self: end; align-self: start; max-width: 100%; display: inline-block; border: 0; padding: 0; margin: 0; font-size: 12px; line-height: 1.5; text-align: right; text-decoration: underline; text-underline-offset: 4px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 @media (max-width: 600px) {
   .flashcards { padding: 12px 14px 24px; }
   header { margin: 10px 0; }
-  .summary { grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 10px 12px; }
+  .summary { column-gap: 12px; padding: 10px 12px; }
   .question, .answer, .controls { padding: 12px 14px; }
   .navigation button { flex: 1; padding: 10px 12px; }
   .prompt { margin: 6px 0 10px; }
