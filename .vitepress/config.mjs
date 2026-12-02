@@ -1,4 +1,5 @@
 import { analyticsHead } from './analytics.mjs'
+import { writeLegacyRedirect } from './legacy-redirects.mjs'
 import { isDeckPath, deckAssets } from './flashcards.mjs'
 import { defineConfig } from 'vitepress'
 import { readFileSync, mkdirSync, copyFileSync } from 'node:fs'
@@ -59,6 +60,7 @@ export default defineConfig({
   cleanUrls: false,
   ignoreDeadLinks: false,
   buildEnd(config) {
+    writeLegacyRedirect(config.outDir, base)
     const documents = Object.keys(manifest.files).filter(isDeckPath).map(rel => ({
       path: rel, source: readFileSync(path.join(root, 'docs', rel), 'utf8')
     }))
