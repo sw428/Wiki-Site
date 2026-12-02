@@ -262,3 +262,27 @@ test('unreadable history shows a notice on the learned page and preserves the st
     assert.equal(view.values.get(storageKey), 'broken')
   } finally { view.dispose() }
 })
+
+test('question numbers retain their original position after known cards are skipped and on restore', async () => {
+  const view = mount()
+  try {
+    await Vue.nextTick()
+    assert.equal(view.byClass('question-number').text, '問題1')
+    view.press('Enter')
+    await Vue.nextTick()
+    assert.equal(view.byClass('question-number').text, '問題2')
+    view.press('Backspace')
+    await Vue.nextTick()
+    view.press('ArrowLeft')
+    await Vue.nextTick()
+    assert.equal(view.byClass('question-number').text, '問題2')
+    view.press('Enter')
+    await Vue.nextTick()
+    assert.equal(view.byClass('question-number').text, '問題2')
+  } finally { view.dispose() }
+  const restored = mount(Component, JSON.stringify({ version: 1, cards: { 'HTML-001': true } }))
+  try {
+    await Vue.nextTick()
+    assert.equal(restored.byClass('question-number').text, '問題2')
+  } finally { restored.dispose() }
+})

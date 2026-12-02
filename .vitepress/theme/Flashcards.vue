@@ -36,6 +36,7 @@ watch([() => study.current, notice, settingsNotice], ([card, warning, settingsWa
 })
 const learned = withBase('/09_暗記/01_覚えたリスト.html')
 const intro = withBase('/09_暗記/01_暗記の使い方.html')
+const questionNumber = computed(() => selectedCards.value.findIndex(card => card.id === study.current?.id) + 1)
 const currentStatus = computed(() => {
   const value = study.history[study.current?.id]
   return value === true ? '習得済み' : value === false ? '未習得' : '未回答'
@@ -156,7 +157,7 @@ onUnmounted(() => {
     <p v-show="!cardOnly" v-if="settingsNotice" class="notice" role="status">{{ settingsNotice }}</p>
     <p v-if="!ready" class="loading" role="status">学習履歴を読み込んでいます。</p>
     <template v-else-if="study.current">
-      <div v-show="!cardOnly" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span class="key-guide">← ○ / → × / Space めくる / Enter 次へ / BS 前へ</span><span>{{ currentStatus }}</span></div>
+      <div v-show="!cardOnly" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span class="key-guide">← ○ / → × / Space めくる / Enter 次へ / backspace 前へ</span><span>{{ currentStatus }}</span></div>
       <p v-if="study.current.level !== null" class="chunk">チャンクレベル {{ study.current.level }}</p>
       <div class="card" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
         <div class="card-display">
@@ -164,7 +165,7 @@ onUnmounted(() => {
         </div>
         <button ref="question" type="button" class="question" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
           @click="study.revealed = !study.revealed">
-          <span class="eyebrow">問題</span>
+          <span class="eyebrow question-number">問題{{ questionNumber }}</span>
           <span class="prompt" v-html="study.current.questionHtml" />
           <span class="hint">タップ・クリックでめくる</span>
         </button>
