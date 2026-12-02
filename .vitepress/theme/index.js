@@ -3,6 +3,7 @@ import { inBrowser } from 'vitepress'
 import { attachAnalytics } from '../analytics.mjs'
 import AnalyticsConsent from './AnalyticsConsent.vue'
 import Flashcards from './Flashcards.vue'
+import WikiProgress from './WikiProgress.vue'
 import DefaultTheme from 'vitepress/theme'
 import AnimationPlayer from './AnimationPlayer.vue'
 import './style.css'
@@ -15,5 +16,6 @@ export default {
 
     app.component('AnimationPlayer', AnimationPlayer)
     app.component('flashcards', Flashcards)
+    app.component('WikiProgress', WikiProgress)
   }
 }
