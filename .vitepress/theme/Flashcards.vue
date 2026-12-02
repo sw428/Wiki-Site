@@ -141,11 +141,11 @@ onUnmounted(() => window.removeEventListener('storage', storageChanged))
           <p class="eyebrow">答え</p><div v-html="study.current.answerHtml" />
         </div>
         <div class="controls">
+          <button type="button" class="primary" aria-label="覚えた" title="覚えた" :disabled="!study.revealed" @click="rate(true)"><span aria-hidden="true">○</span></button>
+          <button type="button" aria-label="まだ覚えていない" title="まだ覚えていない" :disabled="!study.revealed" @click="rate(false)"><span aria-hidden="true">×</span></button>
           <button type="button" class="reveal" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
             :aria-label="study.revealed ? '答えを隠す' : '答えを見る'" :title="study.revealed ? '答えを隠す' : '答えを見る'"
             @click="study.revealed = !study.revealed"><span aria-hidden="true">↻</span></button>
-          <button type="button" class="primary" aria-label="覚えた" title="覚えた" :disabled="!study.revealed" @click="rate(true)"><span aria-hidden="true">○</span></button>
-          <button type="button" aria-label="まだ覚えていない" title="まだ覚えていない" :disabled="!study.revealed" @click="rate(false)"><span aria-hidden="true">×</span></button>
         </div>
       </div>
       <p v-if="study.revealed && study.current.dependsOn?.length" class="dependencies">形成に利用する下位チャンク：{{ study.current.dependsOn.join('、') }}</p>
@@ -167,7 +167,7 @@ onUnmounted(() => window.removeEventListener('storage', storageChanged))
     <footer>
       <p>履歴と問題数の設定はこのブラウザに保存されます。</p>
       <p>リセットは選択中の用途・技術分野・レベルの全問題が対象です。</p>
-      <button type="button" class="reset" :disabled="!ready || !study.cards.length" @click="reset">覚えた問題もリセットして再出題</button>
+      <button type="button" class="reset" :disabled="!ready || !study.cards.length" @click="reset">覚えた問題をリセット</button>
     </footer>
   </section>
 </template>
@@ -231,7 +231,7 @@ button.primary:hover:not(:disabled) { background: var(--vp-c-brand-2); }
 .empty h2 { font-size: 23px; font-weight: 600; }
 .empty p { margin: 8px 0 12px; }
 .notice { padding: 12px; margin-top: 10px; background: var(--vp-c-bg-soft); border-left: 4px solid var(--vp-c-brand-1); }
-footer { margin-top: 16px; border-top: 1px solid var(--vp-c-divider); padding-top: 12px; color: var(--vp-c-text-2); font-size: 14px; }
+footer { text-align: left; margin-top: 16px; border-top: 1px solid var(--vp-c-divider); padding-top: 12px; color: var(--vp-c-text-2); font-size: 14px; }
 .reset { display: inline-block; border: 0; padding: 8px 0; margin-top: 8px; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 @media (max-width: 600px) {
