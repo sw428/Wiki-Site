@@ -160,3 +160,14 @@ test('the shared head contains one consent-gated bootstrap and no unconditional 
   assert.ok(head[2].includes('GTM-MHTPSCW9'))
   assert.ok(!head[2].includes('GTM-N7WQ3WMB'))
 })
+
+
+test('both choices persist for a fresh visit without becoming unknown', () => {
+  for (const value of ['granted', 'denied']) {
+    const first = environment()
+    first.api.setConsent(value)
+    const next = environment(first.values.get(consentKey))
+    assert.equal(next.api.getConsent(), value)
+    assert.equal(next.scripts.length, value === 'granted' ? 1 : 0)
+  }
+})

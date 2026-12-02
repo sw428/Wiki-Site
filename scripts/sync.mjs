@@ -126,6 +126,12 @@ export function synchronize(sourceInput, rootInput = ROOT, { quiet = false } = {
   }
   for (const rel of articlePaths(source, root, policy)) files.set(rel, readArticle(rel))
   if (!files.size) throw new Error('No public articles selected; refusing mass deletion')
+  for (const rel of policy.site_pages || []) {
+    if (!rel.endsWith('.md') || !allowed(rel, [...policy.article_roots, ...policy.reference_roots], policy)) throw new Error('Site page outside publication policy: ' + rel)
+    const file = safePath(root, 'pages/' + rel)
+    if (!exists(file) || !fs.statSync(file).isFile()) throw new Error('Site page is missing: ' + rel)
+    files.set(rel, readArticle(rel))
+  }
   const queue = [...files.keys()], seen = new Set()
   while (queue.length) {
     const page = queue.shift()
@@ -140,6 +146,7 @@ export function synchronize(sourceInput, rootInput = ROOT, { quiet = false } = {
         continue
       }
       if (target.startsWith('!unsafe:')) { errors.push({ page, kind: 'unsafe-link', target: url }); continue }
+      if (target.endsWith('.md') && files.has(target)) continue
       const full = safePath(source, target)
       if (!exists(full) || !fs.statSync(full).isFile()) { missing.push({ page, target, url }); continue }
       const suffix = path.extname(target).toLowerCase()

@@ -11,7 +11,10 @@ onMounted(async () => {
   enabled.value = true
   choice.value = analytics.getConsent()
   open.value = choice.value === 'unknown'
-  unsubscribe = analytics.subscribe(value => { choice.value = value })
+  unsubscribe = analytics.subscribe(value => {
+    choice.value = value
+    if (value !== 'unknown') open.value = false
+  })
   await nextTick()
   analytics.trackPage()
 })
@@ -23,10 +26,10 @@ function select(value) {
 </script>
 
 <template>
-  <aside v-if="enabled" class="analytics" aria-label="アクセス解析の設定">
-    <section v-if="open" class="analytics-panel" aria-labelledby="analytics-title">
+  <aside v-if="enabled && open" class="analytics" aria-label="アクセス解析の設定">
+    <section class="analytics-panel" aria-labelledby="analytics-title">
       <h2 id="analytics-title">アクセス解析について</h2>
-      <p>許可するとCookieなどを利用して閲覧ページなどの利用状況をGoogleへ送信し、サイト改善に利用します。許可するまで送信しません。暗記の回答・学習履歴は送信しません。</p>
+      <p>許可するとCookieなどを利用して閲覧ページなどの利用状況をGoogleへ送信し、サイト改善に利用します。許可するまで送信しません。</p>
       <p v-if="choice === 'granted'">現在は許可しています。許可を取り消すとページを再読み込みし、以後の解析を停止します。</p>
       <p v-else-if="choice === 'denied'">現在は許可していません。サイトはそのまま利用できます。</p>
       <a href="https://policies.google.com/technologies/partner-sites?hl=ja" target="_blank" rel="noopener noreferrer">Googleによるデータの利用について</a>
@@ -36,8 +39,11 @@ function select(value) {
       </div>
       <button v-if="choice !== 'unknown'" type="button" class="analytics-close" @click="open = false">閉じる</button>
     </section>
-    <button v-else type="button" class="analytics-settings" @click="open = true">アクセス解析の設定</button>
+
   </aside>
+  <div v-if="enabled && !open" class="analytics-preferences">
+    <button type="button" class="analytics-settings" @click="open = true">アクセス解析の設定</button>
+  </div>
 </template>
 
 <style scoped>
@@ -51,6 +57,8 @@ function select(value) {
 .analytics button:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
 .analytics-actions button { flex: 1; white-space: nowrap; }
 .analytics-close { margin-top: 10px; }
-.analytics-settings { box-shadow: 0 2px 8px #0002; }
+.analytics-preferences { padding: 12px 24px 20px; color: var(--vp-c-text-2); text-align: center; font-size: 12px; }
+.analytics-settings { color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.analytics-settings:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 3px; }
 @media (max-width: 420px) { .analytics-panel { width: calc(100vw - 24px); } }
 </style>

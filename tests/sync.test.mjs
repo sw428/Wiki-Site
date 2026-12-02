@@ -91,6 +91,45 @@ describe('one-way sync', () => {
     } finally { stop() }
   })
 
+
+  test('explicit site-only pages join the reference graph without creating Wiki originals', () => {
+    const guide = 'articles/guide.md', detail = 'articles/detail.md'
+    fs.mkdirSync(path.join(site, 'pages/articles'), { recursive: true })
+    fs.writeFileSync(path.join(site, 'pages', guide), '# 案内\n\n[方針](detail.md)')
+    fs.writeFileSync(path.join(site, 'pages', detail), '# 方針\n\n[本文](日本語.md)')
+    fs.writeFileSync(path.join(site, 'pages/articles/unlisted.md'), '# 未指定')
+    const configPath = path.join(site, 'publish.json'), policy = JSON.parse(fs.readFileSync(configPath))
+    policy.site_pages = [guide, detail]
+    fs.writeFileSync(configPath, JSON.stringify(policy))
+    const original = fs.readFileSync(path.join(source, 'articles/日本語.md'))
+    const report = sync()
+    assert.equal(report.article_count, 3)
+    assert.deepEqual(report.missing, [])
+    assert.equal(report.files['articles/unlisted.md'], undefined)
+    assert.ok(report.files[guide] && report.files[detail])
+    assert.equal(fs.existsSync(path.join(source, guide)), false)
+    assert.deepEqual(fs.readFileSync(path.join(source, 'articles/日本語.md')), original)
+    checkDocs(site)
+  })
+  test('site-only pages require an allowed Markdown path and an existing local page', () => {
+    const configPath = path.join(site, 'publish.json'), policy = JSON.parse(fs.readFileSync(configPath))
+    for (const file of ['private/hidden.md', 'articles/00_hidden.md', 'articles/../../outside.md', 'articles/missing.md', 'articles/image.svg']) {
+      fs.writeFileSync(configPath, JSON.stringify({ ...policy, site_pages: [file] }))
+      assert.throws(sync)
+    }
+  })
+  test('site-only pages retain the existing missing-link and external-embed checks', () => {
+    const file = 'articles/guide.md'
+    fs.mkdirSync(path.join(site, 'pages/articles'), { recursive: true })
+    fs.writeFileSync(path.join(site, 'pages', file), '# 案内\n\n[切れ](missing.md)\n\n<script src="https://example.com/a.js"></script>')
+    const configPath = path.join(site, 'publish.json'), policy = JSON.parse(fs.readFileSync(configPath))
+    fs.writeFileSync(configPath, JSON.stringify({ ...policy, site_pages: [file] }))
+    const report = sync()
+    assert.equal(report.missing.length, 1)
+    assert.ok(report.errors.some(item => item.page === file && item.kind === 'active-or-external-embed'))
+    assert.throws(() => checkDocs(site))
+  })
+
   test('reference closure cannot bypass the allowlist', () => {
     write('articles/日本語.md', '# 本文\n\n[用語](../references/用語.md)\n\n[秘密](../private/秘密.md)')
     write('references/用語.md', '# 用語'); write('private/秘密.md', '# 秘密')

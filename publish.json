@@ -41,5 +41,8 @@
     "README.md",
     "参照元インデックス.md"
   ],
-  "exclude": []
+  "exclude": [],
+  "site_pages": [
+    "09_暗記/01_暗記カードの学習方針.md"
+  ]
 }
