@@ -44,6 +44,53 @@ describe('one-way sync', () => {
     for (const f of ['articles/00_マップ.md', 'articles/90_移行元/古い.md', 'articles/下書き/秘密.md', 'AGENTS.md']) write(f, '# 非公開')
     assert.equal(sync().article_count, 1)
   })
+
+  test('site pages override selected articles without changing originals or expanding publication', () => {
+    const localPage = path.join(site, 'pages/articles/日本語.md')
+    fs.mkdirSync(path.dirname(localPage), { recursive: true })
+    fs.writeFileSync(localPage, '# サイト用\n\n[用語](../references/用語.md)')
+    fs.mkdirSync(path.join(site, 'pages/private'), { recursive: true })
+    fs.writeFileSync(path.join(site, 'pages/private/秘密.md'), '# 非公開')
+    write('references/用語.md', '# 用語')
+    const original = fs.readFileSync(path.join(source, 'articles/日本語.md'))
+    const report = sync()
+    assert.equal(fs.readFileSync(path.join(site, 'docs/articles/日本語.md'), 'utf8'), '# サイト用\n\n[用語](../references/用語.md)')
+    assert.deepEqual(fs.readFileSync(path.join(source, 'articles/日本語.md')), original)
+    assert.ok(report.files['references/用語.md'])
+    assert.equal(report.files['private/秘密.md'], undefined)
+    assert.equal(report.files['img/図.svg'], undefined)
+    checkDocs(site)
+    write('articles/日本語.md', '# 更新された原本')
+    sync()
+    assert.ok(fs.readFileSync(path.join(site, 'docs/articles/日本語.md'), 'utf8').startsWith('# サイト用'))
+    fs.unlinkSync(localPage)
+    sync()
+    assert.equal(fs.readFileSync(path.join(site, 'docs/articles/日本語.md'), 'utf8'), '# 更新された原本')
+  })
+  test('site page overrides retain the existing content and reference checks', () => {
+    const localPage = path.join(site, 'pages/articles/日本語.md')
+    fs.mkdirSync(path.dirname(localPage), { recursive: true })
+    fs.writeFileSync(localPage, '# サイト用\n\n[切れ](消失.md)\n\n<script src="https://example.com/track.js"></script>')
+    const report = sync()
+    assert.equal(report.missing.length, 1)
+    assert.ok(report.errors.some(item => item.kind === 'active-or-external-embed'))
+    assert.throws(() => checkDocs(site))
+  })
+  test('nested site page edits are synchronized by the filesystem watcher', async () => {
+    const localPage = path.join(site, 'pages/articles/日本語.md')
+    fs.mkdirSync(path.dirname(localPage), { recursive: true })
+    fs.writeFileSync(localPage, '# サイト用')
+    sync()
+    const stop = watchSource(source, site)
+    try {
+      fs.writeFileSync(localPage, '# 更新したサイト用')
+      const doc = path.join(site, 'docs/articles/日本語.md'), end = Date.now() + 5000
+      while (fs.readFileSync(doc, 'utf8') !== '# 更新したサイト用' && Date.now() < end) await new Promise(resolve => setTimeout(resolve, 50))
+      assert.equal(fs.readFileSync(doc, 'utf8'), '# 更新したサイト用')
+      assert.ok(fs.readFileSync(path.join(source, 'articles/日本語.md'), 'utf8').startsWith('# 日本語'))
+    } finally { stop() }
+  })
+
   test('reference closure cannot bypass the allowlist', () => {
     write('articles/日本語.md', '# 本文\n\n[用語](../references/用語.md)\n\n[秘密](../private/秘密.md)')
     write('references/用語.md', '# 用語'); write('private/秘密.md', '# 秘密')

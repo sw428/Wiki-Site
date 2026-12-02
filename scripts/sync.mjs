@@ -110,7 +110,9 @@ export function synchronize(sourceInput, rootInput = ROOT, { quiet = false } = {
   const overrides = exists(overrideFile) ? JSON.parse(fs.readFileSync(overrideFile, 'utf8')) : []
   const corrections = [], files = new Map(), missing = [], excluded = [], external = [], errors = [], linkedAssets = new Set()
   function readArticle(rel) {
-    const bytes = fs.readFileSync(safePath(source, rel))
+    // Site-owned pages replace only articles already selected by the publication policy.
+    const sitePage = safePath(root, 'pages/' + rel)
+    const bytes = fs.readFileSync(exists(sitePage) ? sitePage : safePath(source, rel))
     let text = bytes.toString('utf8').replace(/^\uFEFF/, ''), changed = false
     for (const fix of overrides) {
       const from = '](' + fix.from + ')'
@@ -194,7 +196,7 @@ export function watchSource(source, root = ROOT, onError = console.error) {
   try {
     watchers.push(fs.watch(source, { recursive: true }, changed))
     watchers.push(fs.watch(root, (_event, name) => { if (['publish.json', 'site-links.json'].includes(String(name))) changed() }))
-    if (exists(path.join(root, 'pages'))) watchers.push(fs.watch(path.join(root, 'pages'), changed))
+    if (exists(path.join(root, 'pages'))) watchers.push(fs.watch(path.join(root, 'pages'), { recursive: true }, changed))
   } catch (e) { for (const w of watchers) w.close(); throw e }
   for (const w of watchers) w.on('error', e => onError('Watch notification failed; periodic repair remains active: ' + e.message))
   const repair = setInterval(refresh, 30_000)
