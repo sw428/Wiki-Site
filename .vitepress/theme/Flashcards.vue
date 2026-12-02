@@ -97,11 +97,11 @@ function keyboard(event) {
   if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !ready.value || !study.current) return
   const control = event.target?.closest?.('a, button, input, select, textarea, [contenteditable], [role="textbox"]')
   if (event.target?.isContentEditable || (control && !control.matches('.question, .controls button'))) return
-  if (!['ArrowLeft', 'ArrowRight', ' ', 'Backspace'].includes(event.key)) return
+  if (!['ArrowLeft', 'ArrowRight', ' ', 'ArrowDown'].includes(event.key)) return
   event.preventDefault()
   swipe.cancel()
   if (event.key === ' ') study.revealed = !study.revealed
-  else if (event.key === 'Backspace') { study.move(-1); focusQuestion() }
+  else if (event.key === 'ArrowDown') { study.move(-1); focusQuestion() }
   else rate(event.key === 'ArrowLeft')
 }
 function storageChanged(event) {
@@ -165,7 +165,7 @@ onUnmounted(() => {
     <p v-show="!cardOnly" v-if="settingsNotice" class="notice" role="status">{{ settingsNotice }}</p>
     <p v-if="!ready" class="loading" role="status">学習履歴を読み込んでいます。</p>
     <template v-else-if="study.current">
-      <div v-show="!cardOnly" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span class="key-guide">← ○ / → × / Space めくる / backspace 前へ</span><span v-if="currentStatus">{{ currentStatus }}</span></div>
+      <div v-show="!cardOnly" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span class="key-guide">← ○ / → × / Space めくる / ↓ 前へ</span><span v-if="currentStatus">{{ currentStatus }}</span></div>
       <p v-if="study.current.level !== null" class="chunk">チャンクレベル {{ study.current.level }}</p>
       <div class="card" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
         <div class="card-display">
@@ -214,6 +214,7 @@ onUnmounted(() => {
 
 <style scoped>
 .flashcards { width: 100%; max-width: 880px; margin: 0 auto; padding: 20px 24px 32px; font-size: 16px; line-height: 1.75; }
+.flashcards.card-only { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; }
 .back { color: var(--vp-c-brand-1); text-decoration: underline; text-underline-offset: 4px; font-size: 14px; }
 header { margin: 12px 0; }
 h1 { font-size: clamp(24px, 4vw, 34px); font-weight: 700; line-height: 1.45; margin: 4px 0 6px; }

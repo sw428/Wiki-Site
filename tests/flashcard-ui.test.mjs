@@ -201,7 +201,7 @@ test('both rating buttons are enabled before revealing and the key guide sits be
   } finally { view.dispose() }
 })
 
-test('Backspace goes to the previous card, hides its answer and keeps editing keys untouched', async () => {
+test('ArrowDown goes to the previous card, hides its answer and keeps editing keys untouched', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
@@ -211,10 +211,10 @@ test('Backspace goes to the previous card, hides its answer and keeps editing ke
     view.press(' ')
     await Vue.nextTick()
     assert(view.byClass('answer'))
-    assert.equal(view.press('Backspace', { target: { closest: () => ({ matches: () => false }) } }).defaultPrevented, false)
+    assert.equal(view.press('ArrowDown', { target: { closest: () => ({ matches: () => false }) } }).defaultPrevented, false)
     await Vue.nextTick()
     assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
-    assert(view.press('Backspace').defaultPrevented)
+    assert(view.press('ArrowDown').defaultPrevented)
     await Vue.nextTick()
     assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
     assert.equal(view.byClass('answer'), undefined)
@@ -272,7 +272,7 @@ test('question numbers retain their original position after known cards are skip
     view.press('ArrowRight')
     await Vue.nextTick()
     assert.equal(view.byClass('question-number').text, '問題2')
-    view.press('Backspace')
+    view.press('ArrowDown')
     await Vue.nextTick()
     view.press('ArrowLeft')
     await Vue.nextTick()
