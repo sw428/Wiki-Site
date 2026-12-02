@@ -27,9 +27,7 @@
     width: var(--vp-sidebar-width);
     padding-right: 20px;
     padding-left: 20px;
-    border-bottom: 1px solid var(--vp-c-divider);
   }
-  .Layout .VPNavBar.has-sidebar .VPNavBarTitle .title { border-bottom: 0; }
   html:not(.wiki-sidebar-unpinned) .Layout .VPNavBar.has-sidebar .content {
     padding-right: var(--wiki-page-gutter);
     padding-left: calc(var(--wiki-page-gutter) + var(--vp-sidebar-width));
