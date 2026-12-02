@@ -22,12 +22,14 @@
   .Layout .VPDoc { padding: 40px 32px 0; }
   .Layout .VPDoc .content { min-width: 0; padding: 0 0 96px; }
   .Layout .VPDoc .content-container { max-width: 880px; }
-  html:not(.wiki-sidebar-unpinned) .Layout .VPNavBar.has-sidebar .title {
+  html:not(.wiki-sidebar-unpinned) .Layout .VPNavBar.has-sidebar .container > .title {
     left: var(--wiki-page-gutter);
     width: var(--vp-sidebar-width);
     padding-right: 20px;
     padding-left: 20px;
+    border-bottom: 1px solid var(--vp-c-divider);
   }
+  .Layout .VPNavBar.has-sidebar .VPNavBarTitle .title { border-bottom: 0; }
   html:not(.wiki-sidebar-unpinned) .Layout .VPNavBar.has-sidebar .content {
     padding-right: var(--wiki-page-gutter);
     padding-left: calc(var(--wiki-page-gutter) + var(--vp-sidebar-width));
