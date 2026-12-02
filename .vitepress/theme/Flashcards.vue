@@ -23,7 +23,17 @@ function choosePurpose(value) {
 function chooseTechnology(value) { selection.technology = value; selection.level = 'all' }
 const notice = ref(''), settingsNotice = ref(''), ready = ref(false), question = ref()
 const batchSizes = computed(() => batchSizeOptions(selectedCards.value.length, study.batchSize))
+const cardOnly = ref(false)
 const swipe = createSwipe()
+function toggleCardOnly() {
+  cardOnly.value = !cardOnly.value
+  swipe.cancel()
+  nextTick(() => window.scrollTo({ top: 0 }))
+}
+watch(cardOnly, value => document.documentElement.classList.toggle('wiki-card-only', value), { flush: 'sync' })
+watch([() => study.current, notice, settingsNotice], ([card, warning, settingsWarning]) => {
+  if (!card || warning || settingsWarning) cardOnly.value = false
+})
 const intro = withBase('/09_暗記/01_暗記の使い方.html')
 const currentStatus = computed(() => {
   const value = study.history[study.current?.id]
@@ -74,21 +84,36 @@ function blockSwipeClick(event) {
 function reset() {
   if (window.confirm('この選択範囲の学習履歴をリセットして、覚えた問題も再出題しますか？')) { study.reset(); persist(); focusQuestion() }
 }
+function keyboard(event) {
+  if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !ready.value || !study.current) return
+  const control = event.target?.closest?.('a, button, input, select, textarea, [contenteditable], [role="textbox"]')
+  if (event.target?.isContentEditable || (control && !control.matches('.question, .controls button'))) return
+  if (!['ArrowLeft', 'ArrowRight', ' ', 'Enter'].includes(event.key)) return
+  event.preventDefault()
+  swipe.cancel()
+  if (event.key === ' ') study.revealed = !study.revealed
+  else if (event.key === 'Enter') { study.move(1); focusQuestion() }
+  else if (study.revealed) rate(event.key === 'ArrowLeft')
+}
 function storageChanged(event) {
   if (event.key === settingsKey || event.key === null) restoreSettings()
   if (event.key === storageKey || event.key === null) restore()
 }
-onMounted(() => { restoreSettings(); restore(); ready.value = true; window.addEventListener('storage', storageChanged) })
-onUnmounted(() => window.removeEventListener('storage', storageChanged))
+onMounted(() => { restoreSettings(); restore(); ready.value = true; window.addEventListener('storage', storageChanged); window.addEventListener('keydown', keyboard) })
+onUnmounted(() => {
+  window.removeEventListener('storage', storageChanged)
+  window.removeEventListener('keydown', keyboard)
+  document.documentElement.classList.remove('wiki-card-only')
+})
 </script>
 
 <template>
-  <section class="flashcards" aria-labelledby="flashcard-title">
-    <a class="back" :href="intro">暗記の使い方</a>
-    <header>
+  <section class="flashcards" :class="{ 'card-only': cardOnly }" aria-labelledby="flashcard-title">
+    <a v-show="!cardOnly" class="back" :href="intro">暗記の使い方</a>
+    <header v-show="!cardOnly">
       <h1 id="flashcard-title">{{ selection.technology ? selection.technology + '単語帳' : '暗記カード' }}</h1>
     </header>
-    <fieldset class="classification" :disabled="!ready">
+    <fieldset v-show="!cardOnly" class="classification" :disabled="!ready">
       <legend>学習する範囲</legend>
       <label>用途
         <select :value="selection.purpose" @change="choosePurpose($event.target.value)">
@@ -108,12 +133,12 @@ onUnmounted(() => window.removeEventListener('storage', storageChanged))
         </select>
       </label>
     </fieldset>
-    <div class="summary" aria-live="polite">
+    <div v-show="!cardOnly" class="summary" aria-live="polite">
       <div class="set-progress"><span class="eyebrow">このセット</span><p v-if="study.order.length"><strong>{{ study.index + 1 }}</strong> / {{ study.order.length }} 問</p><p v-else>{{ study.cards.length ? '完了' : '準備中' }}</p></div>
       <button type="button" class="reset" :disabled="!ready || !study.cards.length" @click="reset">覚えた問題もリセットして再出題</button>
       <div class="mastery"><span class="eyebrow">習得率 {{ study.percent }}%・覚えた {{ study.knownCount }} 問</span><progress :value="study.knownCount" :max="study.cards.length || 1" aria-label="選択範囲の習得率" /></div>
     </div>
-    <fieldset class="options" :disabled="!ready">
+    <fieldset v-show="!cardOnly" class="options" :disabled="!ready">
       <legend>出題の設定</legend>
       <label>出題数
         <select :value="study.batchSize" @change="changeBatchSize(Number($event.target.value))">
@@ -123,13 +148,16 @@ onUnmounted(() => window.removeEventListener('storage', storageChanged))
       </label>
       <label><input type="checkbox" :checked="study.shuffled" @change="study.setRandom($event.target.checked)">ランダム順</label>
     </fieldset>
-    <p class="study-note">覚えた問題は出題しません。未習得の問題は繰り返し出題します。覚えきる前でも、次のセットへ進めます。</p>
-    <p v-if="settingsNotice" class="notice" role="status">{{ settingsNotice }}</p>
+    <p v-show="!cardOnly" class="study-note">覚えた問題は出題しません。未習得の問題は繰り返し出題します。覚えきる前でも、次のセットへ進めます。</p>
+    <p v-show="!cardOnly" v-if="settingsNotice" class="notice" role="status">{{ settingsNotice }}</p>
     <p v-if="!ready" class="loading" role="status">学習履歴を読み込んでいます。</p>
     <template v-else-if="study.current">
-      <div class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span>{{ currentStatus }}</span></div>
+      <div v-show="!cardOnly" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span>{{ currentStatus }}</span></div>
       <p v-if="study.current.level !== null" class="chunk">チャンクレベル {{ study.current.level }}</p>
       <div class="card" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
+        <div class="card-display">
+          <button type="button" class="display-toggle" :aria-pressed="cardOnly" @click="toggleCardOnly">{{ cardOnly ? '全体を表示' : '周囲を隠す' }}</button>
+        </div>
         <button ref="question" type="button" class="question" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
           @click="study.revealed = !study.revealed">
           <span class="eyebrow">問題</span>
@@ -140,9 +168,9 @@ onUnmounted(() => window.removeEventListener('storage', storageChanged))
           <p class="eyebrow">答え</p><div v-html="study.current.answerHtml" />
         </div>
         <div class="controls">
-          <button type="button" class="primary" aria-label="覚えた" title="覚えた" :disabled="!study.revealed" @click="rate(true)"><span aria-hidden="true">○</span></button>
-          <button type="button" aria-label="まだ覚えていない" title="まだ覚えていない" :disabled="!study.revealed" @click="rate(false)"><span aria-hidden="true">×</span></button>
-          <button type="button" class="reveal" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
+          <button type="button" class="primary" aria-keyshortcuts="ArrowLeft" aria-label="覚えた" title="覚えた" :disabled="!study.revealed" @click="rate(true)"><span aria-hidden="true">○</span></button>
+          <button type="button" aria-keyshortcuts="ArrowRight" aria-label="まだ覚えていない" title="まだ覚えていない" :disabled="!study.revealed" @click="rate(false)"><span aria-hidden="true">×</span></button>
+          <button type="button" class="reveal" aria-keyshortcuts="Space" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
             :aria-label="study.revealed ? '答えを隠す' : '答えを見る'" :title="study.revealed ? '答えを隠す' : '答えを見る'"
             @click="study.revealed = !study.revealed"><span aria-hidden="true">↻</span></button>
         </div>
@@ -152,17 +180,17 @@ onUnmounted(() => window.removeEventListener('storage', storageChanged))
       <p class="swipe-hint">左スワイプで次へ・右スワイプで前へ</p>
       <div class="navigation">
         <button type="button" @click="study.move(-1)">前の問題</button>
-        <button type="button" @click="study.move(1)">次の問題</button>
+        <button type="button" aria-keyshortcuts="Enter" @click="study.move(1)">次の問題</button>
       </div>
-      <button v-if="study.hasMore" type="button" class="next-batch" @click="startNextBatch">次のセットへ</button>
+      <button v-show="!cardOnly" v-if="study.hasMore" type="button" class="next-batch" @click="startNextBatch">次のセットへ</button>
     </template>
     <div v-else class="empty" role="status">
       <h2>{{ study.hasMore ? 'このセットをすべて覚えました' : study.cards.length ? '全問、習得済みです' : selection.technology ? 'この技術分野の問題は準備中です' : 'この用途の問題は準備中です' }}</h2>
       <p v-if="study.hasMore">未習得の問題は、あと{{ study.remainingCount }}問あります。</p>
-      <p v-else>{{ study.cards.length ? 'もう一度出題するには、下の履歴リセットを使ってください。' : '問題が追加されると、ここから学習できます。' }}</p>
+      <p v-else>{{ study.cards.length ? 'もう一度出題するには、上の履歴リセットを使ってください。' : '問題が追加されると、ここから学習できます。' }}</p>
       <button v-if="study.hasMore" type="button" class="primary" @click="startNextBatch">次のセットへ</button>
     </div>
-    <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+    <p v-show="!cardOnly" v-if="notice" class="notice" role="status">{{ notice }}</p>
   </section>
 </template>
 
@@ -200,6 +228,10 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--vp-c-bra
 .position { display: flex; justify-content: space-between; gap: 12px; color: var(--vp-c-text-2); font-size: 14px; margin-bottom: 6px; }
 .chunk, .dependencies { margin: 6px 0; font-size: 14px; color: var(--vp-c-text-2); overflow-wrap: anywhere; }
 .answer :deep(img) { display: block; max-width: 100%; height: auto; margin: 10px 0; }
+.card-display { display: flex; justify-content: flex-end; padding: 6px 12px 0; }
+button.display-toggle { min-height: 44px; padding: 6px 10px; font-size: 12px; line-height: 1.5; }
+:global(html.wiki-card-only .VPNav), :global(html.wiki-card-only .VPLocalNav), :global(html.wiki-card-only .VPFooter), :global(html.wiki-card-only .analytics-preferences), :global(html.wiki-card-only .analytics) { display: none; }
+:global(html.wiki-card-only .VPContent) { padding-top: 0; }
 .card { touch-action: pan-y pinch-zoom; border: 1px solid var(--vp-c-divider); border-radius: 16px; overflow: hidden; background: var(--vp-c-bg); }
 button { font: inherit; color: var(--vp-c-text-1); cursor: pointer; border: 1px solid var(--vp-c-divider); border-radius: 8px; padding: 10px 18px; background: var(--vp-c-bg); min-height: 44px; }
 button:hover:not(:disabled) { background: var(--vp-c-bg-soft); }
