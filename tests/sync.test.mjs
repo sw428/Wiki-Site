@@ -138,4 +138,22 @@ describe('one-way sync', () => {
     fs.writeFileSync(path.join(out, 'index.html'), '<script src="https://example.com/track.js"></script>')
     assert.throws(() => checkSite(site, '/Wiki-Site/'))
   })
+  test('only the approved Google tag script URL is allowed as an external resource', () => {
+    const out = path.join(site, 'site'); fs.mkdirSync(out)
+    const index = path.join(out, 'index.html')
+    const url = 'https://www.googletagmanager.com/gtm.js?id=GTM-N7WQ3WMB'
+    fs.writeFileSync(index, `<head><script async src="${url}"></script></head>`)
+    assert.equal(checkSite(site, '/Wiki-Site/').pages, 1)
+    for (const html of [
+      `<script src="${url.replace('N7WQ3WMB', 'OTHER')}"></script>`,
+      `<script src="${url}&extra=1"></script>`,
+      `<script src="${url.replace('https:', 'http:')}"></script>`,
+      `<script src="${url.replace('www.googletagmanager.com', 'www.googletagmanager.com.example.com')}"></script>`,
+      `<img src="${url}">`,
+      `<link rel="stylesheet" href="${url}">`
+    ]) {
+      fs.writeFileSync(index, html)
+      assert.throws(() => checkSite(site, '/Wiki-Site/'), /external resource/)
+    }
+  })
 })

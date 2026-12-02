@@ -50,9 +50,10 @@ export function checkSite(root = ROOT, base = process.env.SITE_BASE || '/') {
   }
   let count = 0
   for (const [rel, page] of pages) {
-    for (const { tag, ref } of page.refs) {
+    for (const { tag, key, ref } of page.refs) {
       if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(ref)) {
-        if (tag !== 'a' || !/^https?:|^mailto:/i.test(ref)) problems.push(rel + ': external resource or unsupported scheme: ' + ref.slice(0, 180))
+        const googleTag = tag === 'script' && key === 'src' && ref === 'https://www.googletagmanager.com/gtm.js?id=GTM-N7WQ3WMB'
+        if (!googleTag && (tag !== 'a' || !/^https?:|^mailto:/i.test(ref))) problems.push(rel + ': external resource or unsupported scheme: ' + ref.slice(0, 180))
         continue
       }
       const u = new URL(ref, 'https://local.invalid' + base + rel)
@@ -83,6 +84,6 @@ export function checkSite(root = ROOT, base = process.env.SITE_BASE || '/') {
   }
   if (problems.length) throw new Error(problems.slice(0, 50).join('\n'))
   const result = { pages: pages.size, references: count, javascriptFiles: paths.filter(f => f.endsWith('.js')).length }
-  console.log('Built site OK: ' + result.pages + ' HTML pages, ' + count + ' internal references; resources are local, no external embeds')
+  console.log('Built site OK: ' + result.pages + ' HTML pages, ' + count + ' internal references; local resources and the approved Google tag only, no external embeds')
   return result
 }
