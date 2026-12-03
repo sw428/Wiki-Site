@@ -264,27 +264,27 @@ test('unreadable history shows a notice on the learned page and preserves the st
   } finally { view.dispose() }
 })
 
-test('question numbers retain their original position after known cards are skipped and on restore', async () => {
+test('question numbers retain original positions while the denominator excludes known cards and restores history', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
-    assert.equal(view.byClass('question-number').text, '問題1')
+    assert.equal(view.byClass('question-number').text, '問題1/2')
     view.press('ArrowRight')
     await Vue.nextTick()
-    assert.equal(view.byClass('question-number').text, '問題2')
+    assert.equal(view.byClass('question-number').text, '問題2/2')
     view.press('ArrowDown')
     await Vue.nextTick()
     view.press('ArrowLeft')
     await Vue.nextTick()
-    assert.equal(view.byClass('question-number').text, '問題2')
+    assert.equal(view.byClass('question-number').text, '問題2/1')
     assert.equal(view.press('Enter').defaultPrevented, false)
     await Vue.nextTick()
-    assert.equal(view.byClass('question-number').text, '問題2')
+    assert.equal(view.byClass('question-number').text, '問題2/1')
   } finally { view.dispose() }
   const restored = mount(Component, JSON.stringify({ version: 1, cards: { 'HTML-001': true } }))
   try {
     await Vue.nextTick()
-    assert.equal(restored.byClass('question-number').text, '問題2')
+    assert.equal(restored.byClass('question-number').text, '問題2/1')
   } finally { restored.dispose() }
 })
 
@@ -305,7 +305,7 @@ test('reordering the three bottom controls preserves learning data and restores 
     view.byClass('controls-order-select').props.onChange({ target: { value: 'reveal-known-unknown' } })
     await Vue.nextTick()
     assert.deepEqual(labels(), ['答えを見る', '覚えた', 'まだ覚えていない'])
-    assert.equal(view.byClass('question-number').text, '問題1')
+    assert.equal(view.byClass('question-number').text, '問題1/2')
     assert.deepEqual(loadHistory(() => view.storage).history, {})
     view.byClass('display-toggle').props.onClick()
     await Vue.nextTick()

@@ -30,7 +30,7 @@ export function saveSettings(getStorage, batchSize) {
 }
 
 export const controlsOrderKey = 'sw428.wiki.flashcards.controls-order.v1'
-export const controlsOrderOptions = [{"value":"known-unknown-reveal","label":"○ × めくる"},{"value":"known-reveal-unknown","label":"○ めくる ×"},{"value":"unknown-known-reveal","label":"× ○ めくる"},{"value":"unknown-reveal-known","label":"× めくる ○"},{"value":"reveal-known-unknown","label":"めくる ○ ×"},{"value":"reveal-unknown-known","label":"めくる × ○"}]
+export const controlsOrderOptions = [{"value":"known-unknown-reveal","label":"○ × ↻"},{"value":"known-reveal-unknown","label":"○ ↻ ×"},{"value":"unknown-known-reveal","label":"× ○ ↻"},{"value":"unknown-reveal-known","label":"× ↻ ○"},{"value":"reveal-known-unknown","label":"↻ ○ ×"},{"value":"reveal-unknown-known","label":"↻ × ○"}]
 export function loadControlsOrder(getStorage) {
   try {
     const value = getStorage().getItem(controlsOrderKey)

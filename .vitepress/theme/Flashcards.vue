@@ -44,10 +44,6 @@ watch([() => study.current, notice, settingsNotice], ([card, warning, settingsWa
 const learned = withBase('/09_暗記/01_覚えたリスト.html')
 const intro = withBase('/09_暗記/01_暗記の使い方.html')
 const questionNumber = computed(() => selectedCards.value.findIndex(card => card.id === study.current?.id) + 1)
-const currentStatus = computed(() => {
-  const value = study.history[study.current?.id]
-  return value === true ? '習得済み' : value === false ? '未習得' : ''
-})
 watch(() => deck.value?.path, () => Object.assign(selection, defaultSelection(decks, page.value.relativePath)))
 watch(selectedCards, cards => { swipe.cancel(); study.setCards(cards) })
 function restore() {
@@ -165,24 +161,23 @@ onUnmounted(() => {
     <p v-show="!cardOnly" v-if="settingsNotice" class="notice" role="status">{{ settingsNotice }}</p>
     <p v-if="!ready" class="loading" role="status">学習履歴を読み込んでいます。</p>
     <template v-else-if="study.current">
-      <div v-show="!cardOnly" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span class="key-guide">← ○ / → × / Space めくる / ↓ 前へ</span><span v-if="currentStatus">{{ currentStatus }}</span></div>
+      <div v-show="!cardOnly" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span class="key-guide">← ○ / → × / Space めくる / ↓ 前へ</span></div>
       <p v-if="study.current.level !== null" class="chunk">チャンクレベル {{ study.current.level }}</p>
       <div class="card" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
+        <div class="card-preferences">
+          <label class="controls-order">ボタンの並び
+            <select class="controls-order-select" :value="controlsOrder" @change="changeControlsOrder($event.target.value)">
+              <option v-for="option in controlsOrderOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
+          </label>
+        </div>
         <div class="card-display">
-          <span class="eyebrow question-number">問題{{ questionNumber }}</span>
-          <div class="card-tools">
-            <button type="button" class="display-toggle" :aria-pressed="cardOnly" @click="toggleCardOnly">{{ cardOnly ? '全体を表示' : '周囲を隠す' }}</button>
-            <label class="controls-order">ボタンの並び
-              <select class="controls-order-select" :value="controlsOrder" @change="changeControlsOrder($event.target.value)">
-                <option v-for="option in controlsOrderOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-              </select>
-            </label>
-          </div>
+          <span class="eyebrow question-number">問題{{ questionNumber }}/{{ study.remainingCount }}</span>
+          <button type="button" class="display-toggle" :aria-pressed="cardOnly" @click="toggleCardOnly">{{ cardOnly ? '全体を表示' : '周囲を隠す' }}</button>
         </div>
         <button ref="question" type="button" class="question" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
           @click="study.revealed = !study.revealed">
           <span class="prompt" v-html="study.current.questionHtml" />
-          <span class="hint">タップ・クリックでめくる</span>
         </button>
         <div v-if="study.revealed" id="flashcard-answer" class="answer" aria-live="polite">
           <p class="eyebrow">答え</p><div v-html="study.current.answerHtml" />
@@ -250,7 +245,7 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--vp-c-bra
 .answer :deep(img) { display: block; max-width: 100%; height: auto; margin: 10px 0; }
 .card-display { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 6px 20px 0; }
 .card-display .question-number { padding-top: 12px; }
-.card-tools { display: grid; justify-items: end; gap: 4px; }
+.card-preferences { padding: 6px 20px 0; }
 .controls-order { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--vp-c-text-2); }
 .controls-order select { min-height: 32px; border: 1px solid var(--vp-c-divider); border-radius: 6px; padding: 4px 8px; color: var(--vp-c-text-1); background: var(--vp-c-bg); font: inherit; }
 button.display-toggle { min-height: 44px; padding: 6px 10px; font-size: 12px; line-height: 1.5; }
@@ -263,7 +258,6 @@ button:disabled { opacity: .45; cursor: default; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--vp-c-brand-1); outline-offset: 4px; }
 .question { display: block; width: 100%; border: 0; border-radius: 0; padding: 18px 20px; text-align: left; }
 .prompt { display: block; margin: 8px 0 12px; min-height: 0; font-size: clamp(18px, 3vw, 23px); font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; }
-.hint { font-size: 14px; color: var(--vp-c-text-2); }
 .answer { border-top: 1px solid var(--vp-c-divider); padding: 14px 20px; background: var(--vp-c-bg-alt); overflow-wrap: anywhere; }
 .answer :deep(p) { margin: 10px 0 0; }
 :deep(code) { font-family: var(--vp-font-family-mono); font-size: .95em; border-radius: 4px; background: var(--vp-c-bg-soft); padding: 2px 5px; }
@@ -291,7 +285,7 @@ button.primary:hover:not(:disabled) { background: var(--vp-c-brand-2); }
   header { margin: 10px 0; }
   .summary { column-gap: 12px; padding: 10px 12px; }
   .question, .answer, .controls { padding: 12px 14px; }
-  .card-display { padding: 6px 14px 0; }
+  .card-display, .card-preferences { padding: 6px 14px 0; }
   .prompt { margin: 6px 0 10px; }
 }
 </style>
