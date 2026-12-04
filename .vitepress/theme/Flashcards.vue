@@ -27,17 +27,9 @@ const notice = ref(''), settingsNotice = ref(''), ready = ref(false), question =
 const batchSizes = computed(() => batchSizeOptions(selectedCards.value.length, study.batchSize))
 const cardOnly = ref(false)
 const spaceFlipped = ref(false)
-const copyState = ref('コピー')
-watch(() => study.current?.id, () => { copyState.value = 'コピー' })
 function flipQuestion() {
   if (window.getSelection()?.isCollapsed === false) return
   study.revealed = !study.revealed
-}
-async function copyQuestion() {
-  try {
-    await window.navigator.clipboard.writeText(question.value.textContent.trim())
-    copyState.value = 'コピー済み'
-  } catch { copyState.value = 'コピー不可' }
 }
 const phonetic = ref(true)
 function togglePhonetic() {
@@ -188,21 +180,20 @@ onUnmounted(() => {
     <template v-else-if="study.current">
       <div v-show="!cardOnly" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span class="key-guide">← ○ / → × / Space めくる / ↓ 前へ</span></div>
       <p v-if="study.current.level !== null" class="chunk">チャンクレベル {{ study.current.level }}</p>
-      <div class="card" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
-        <div class="card-preferences">
-          <label class="controls-order"><span class="sr-only">ボタンの並び</span>
-            <select class="controls-order-select" :value="controlsOrder" @change="changeControlsOrder($event.target.value)">
-              <option v-for="option in controlsOrderOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-            </select>
-          </label>
-          <div class="display-options">
-            <button type="button" class="display-toggle" :aria-pressed="cardOnly" @click="toggleCardOnly">{{ cardOnly ? '全体を表示' : '周囲を隠す' }}</button>
-            <button type="button" class="phonetic-toggle" :aria-pressed="phonetic" @click="togglePhonetic">音韻符号化 {{ phonetic ? 'ON' : 'OFF' }}</button>
-          </div>
+      <div class="card-preferences">
+        <label class="controls-order"><span class="sr-only">ボタンの並び</span>
+          <select class="controls-order-select" :value="controlsOrder" @change="changeControlsOrder($event.target.value)">
+            <option v-for="option in controlsOrderOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+          </select>
+        </label>
+        <div class="display-options">
+          <button type="button" class="display-toggle" :aria-pressed="cardOnly" @click="toggleCardOnly">{{ cardOnly ? '全体を表示' : '周囲を隠す' }}</button>
+          <button type="button" class="phonetic-toggle" :aria-pressed="phonetic" @click="togglePhonetic">音韻符号化 {{ phonetic ? 'ON' : 'OFF' }}</button>
         </div>
+      </div>
+      <div class="card" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
         <div class="card-display">
           <span class="eyebrow question-number">問題{{ questionNumber }}/{{ study.remainingCount }}</span>
-          <button type="button" class="copy-question" aria-label="問題文をコピー" :title="copyState === 'コピー不可' ? '問題文を選択してコピーしてください' : '問題文をコピー'" @click="copyQuestion"><span aria-live="polite">{{ copyState }}</span></button>
         </div>
         <button ref="question" type="button" class="question" :class="{ 'space-flipped': spaceFlipped }" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
           @focus="spaceFlipped = false" @blur="spaceFlipped = false"
@@ -224,7 +215,7 @@ onUnmounted(() => {
       </div>
       <p v-if="study.revealed && study.current.dependsOn?.length" class="dependencies">形成に利用する下位チャンク：{{ study.current.dependsOn.join('、') }}</p>
       <div v-if="study.revealed && study.current.referenceHtml" class="references" v-html="study.current.referenceHtml" />
-      <p class="swipe-hint">左スワイプで次へ・右スワイプで前へ</p>
+      <p v-show="!cardOnly" class="swipe-hint">左スワイプで次へ・右スワイプで前へ</p>
       <button v-show="!cardOnly" v-if="study.hasMore" type="button" class="next-batch" @click="startNextBatch">次のセットへ</button>
     </template>
     <div v-else class="empty" role="status" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
@@ -275,8 +266,7 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--vp-c-bra
 .answer :deep(img) { display: block; max-width: 100%; height: auto; margin: 10px 0; }
 .card-display { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 6px 20px 0; }
 .card-display .question-number { padding-top: 0; }
-button.copy-question { min-height: 32px; padding: 4px 8px; font-size: 12px; line-height: 1.5; }
-.card-preferences { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 20px 0; }
+.card-preferences { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 8px; }
 .controls-order { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--vp-c-text-2); }
 .controls-order select { min-height: 32px; border: 1px solid var(--vp-c-divider); border-radius: 6px; padding: 4px 8px; color: var(--vp-c-text-1); background: var(--vp-c-bg); font: inherit; }
 .display-options { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
@@ -320,7 +310,7 @@ button.primary:hover:not(:disabled) { background: var(--vp-c-brand-2); }
   header { margin: 10px 0; }
   .summary { column-gap: 12px; padding: 10px 12px; }
   .question, .answer, .controls { padding: 12px 14px; }
-  .card-display, .card-preferences { padding: 6px 14px 0; }
+  .card-display { padding: 6px 14px 0; }
   .prompt { margin: 6px 0 10px; }
 }
 </style>

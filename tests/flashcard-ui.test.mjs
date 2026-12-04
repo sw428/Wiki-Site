@@ -410,28 +410,3 @@ test('selecting question text does not flip it and normal clicks still flip', as
     assert(view.byClass('answer'))
   } finally { view.dispose() }
 })
-
-test('copy writes only plain question text, keeps progress and reports clipboard failure', async () => {
-  const view = mount()
-  try {
-    await Vue.nextTick()
-    const copied = []
-    window.navigator = { clipboard: { writeText: async value => copied.push(value) } }
-    view.byClass('question').textContent = '  取得した window を扱うには？  '
-    await view.byClass('copy-question').props.onClick()
-    await Vue.nextTick()
-    assert.deepEqual(copied, ['取得した window を扱うには？'])
-    assert.equal(view.byClass('copy-question').children[0].text, 'コピー済み')
-    assert.equal(view.byClass('answer'), undefined)
-    assert.deepEqual(loadHistory(() => view.storage).history, {})
-    view.press('ArrowRight')
-    await Vue.nextTick()
-    assert.equal(view.byClass('copy-question').children[0].text, 'コピー')
-    window.navigator.clipboard.writeText = async () => { throw Error('denied') }
-    view.byClass('question').textContent = '問題2'
-    await view.byClass('copy-question').props.onClick()
-    await Vue.nextTick()
-    assert.equal(view.byClass('copy-question').children[0].text, 'コピー不可')
-    assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
-  } finally { view.dispose() }
-})
