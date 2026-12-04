@@ -26,7 +26,7 @@ function chooseTechnology(value) { selection.technology = value; selection.level
 const notice = ref(''), settingsNotice = ref(''), ready = ref(false), question = ref()
 const batchSizes = computed(() => batchSizeOptions(selectedCards.value.length, study.batchSize))
 const cardOnly = ref(false)
-const spaceFlipped = ref(false)
+const keyboardFlipped = ref(false)
 function flipQuestion() {
   if (window.getSelection()?.isCollapsed === false) return
   study.revealed = !study.revealed
@@ -109,12 +109,12 @@ function keyboard(event) {
   if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !ready.value || (!study.current && !(event.key === 'ArrowDown' && study.canGoBack))) return
   const control = event.target?.closest?.('a, button, input, select, textarea, [contenteditable], [role="textbox"]')
   if (event.target?.isContentEditable || (control && !control.matches('.question, .controls button'))) return
-  if (!['ArrowLeft', 'ArrowRight', ' ', 'ArrowDown'].includes(event.key)) return
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', ' ', 'ArrowDown'].includes(event.key)) return
   event.preventDefault()
   swipe.cancel()
-  if (event.key === ' ') { spaceFlipped.value = true; study.revealed = !study.revealed }
+  if (event.key === 'ArrowUp' || event.key === ' ') { keyboardFlipped.value = true; study.revealed = !study.revealed }
   else if (event.key === 'ArrowDown') { move(-1); focusQuestion() }
-  else rate(event.key === 'ArrowLeft')
+  else rate(event.key === 'ArrowRight')
 }
 function storageChanged(event) {
   if (event.key === phoneticKey || event.key === null) phonetic.value = loadPhonetic(() => window.localStorage)
@@ -178,7 +178,7 @@ onUnmounted(() => {
     <p v-show="!cardOnly" v-if="settingsNotice" class="notice" role="status">{{ settingsNotice }}</p>
     <p v-if="!ready" class="loading" role="status">学習履歴を読み込んでいます。</p>
     <template v-else-if="study.current">
-      <div v-show="!cardOnly" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span class="key-guide">← ○ / → × / Space めくる / ↓ 前へ</span></div>
+      <div v-show="!cardOnly" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span class="key-guide">↑ めくる / → ○ / ← × / ↓ 前へ</span></div>
       <p v-if="study.current.level !== null" class="chunk">チャンクレベル {{ study.current.level }}</p>
       <div v-show="!cardOnly" class="card-preferences">
         <label class="controls-order"><span class="sr-only">ボタンの並び</span>
@@ -197,8 +197,8 @@ onUnmounted(() => {
             <span aria-hidden="true">⛶</span>
           </button>
         </div>
-        <button ref="question" type="button" class="question" :class="{ 'space-flipped': spaceFlipped }" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
-          @focus="spaceFlipped = false" @blur="spaceFlipped = false"
+        <button ref="question" type="button" class="question" :class="{ 'keyboard-flipped': keyboardFlipped }" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
+          @focus="keyboardFlipped = false" @blur="keyboardFlipped = false"
           @click="flipQuestion">
           <span class="prompt" v-html="study.current.questionHtml" />
         </button>
@@ -207,9 +207,9 @@ onUnmounted(() => {
         </div>
         <div class="controls">
           <template v-for="action in controlsOrder.split('-')" :key="action">
-            <button v-if="action === 'known'" type="button" class="primary" aria-keyshortcuts="ArrowLeft" aria-label="覚えた" title="覚えた" @click="rate(true)"><span aria-hidden="true">○</span></button>
-            <button v-else-if="action === 'unknown'" type="button" aria-keyshortcuts="ArrowRight" aria-label="まだ覚えていない" title="まだ覚えていない" @click="rate(false)"><span aria-hidden="true">×</span></button>
-            <button v-else type="button" class="reveal" aria-keyshortcuts="Space" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
+            <button v-if="action === 'known'" type="button" class="primary" aria-keyshortcuts="ArrowRight" aria-label="覚えた" title="覚えた" @click="rate(true)"><span aria-hidden="true">○</span></button>
+            <button v-else-if="action === 'unknown'" type="button" aria-keyshortcuts="ArrowLeft" aria-label="まだ覚えていない" title="まだ覚えていない" @click="rate(false)"><span aria-hidden="true">×</span></button>
+            <button v-else type="button" class="reveal" aria-keyshortcuts="ArrowUp Space" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
               :aria-label="study.revealed ? '答えを隠す' : '答えを見る'" :title="study.revealed ? '答えを隠す' : '答えを見る'"
               @click="study.revealed = !study.revealed"><span aria-hidden="true">↻</span></button>
           </template>
@@ -284,7 +284,7 @@ button { font: inherit; color: var(--vp-c-text-1); cursor: pointer; border: 1px 
 button:hover:not(:disabled):not(.question) { background: var(--vp-c-bg-soft); }
 button:disabled { opacity: .45; cursor: default; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--vp-c-brand-1); outline-offset: 4px; }
-.question.space-flipped:focus-visible { outline: none; }
+.question.keyboard-flipped:focus-visible { outline: none; }
 .question { -webkit-user-select: text; user-select: text; display: block; width: 100%; border: 0; border-radius: 0; padding: 18px 20px; text-align: left; }
 .prompt { display: block; margin: 8px 0 12px; min-height: 0; font-size: clamp(18px, 3vw, 23px); font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; }
 .answer { border-top: 1px solid var(--vp-c-divider); padding: 14px 20px; background: var(--vp-c-bg-alt); overflow-wrap: anywhere; }

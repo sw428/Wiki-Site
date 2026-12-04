@@ -253,6 +253,11 @@ test('either rating can be recorded without revealing the answer and the next ca
 test('button-order preferences validate all permutations and tolerate unavailable or invalid storage', () => {
   const saved = storage()
   const valid = controlsOrderOptions.map(option => option.value)
+  assert.equal(valid[0], 'unknown-reveal-known')
+  const legacy = storage()
+  legacy.setItem('sw428.wiki.flashcards.controls-order.v1', 'known-unknown-reveal')
+  assert.equal(loadControlsOrder(() => legacy), 'unknown-reveal-known')
+  assert.equal(legacy.getItem('sw428.wiki.flashcards.controls-order.v1'), 'known-unknown-reveal')
   assert.equal(new Set(valid).size, 6)
   for (const value of valid) {
     assert.equal(saveControlsOrder(() => saved, value), true)
