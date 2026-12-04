@@ -180,20 +180,22 @@ onUnmounted(() => {
     <template v-else-if="study.current">
       <div v-show="!cardOnly" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span class="key-guide">← ○ / → × / Space めくる / ↓ 前へ</span></div>
       <p v-if="study.current.level !== null" class="chunk">チャンクレベル {{ study.current.level }}</p>
-      <div class="card-preferences">
+      <div v-show="!cardOnly" class="card-preferences">
         <label class="controls-order"><span class="sr-only">ボタンの並び</span>
           <select class="controls-order-select" :value="controlsOrder" @change="changeControlsOrder($event.target.value)">
             <option v-for="option in controlsOrderOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
           </select>
         </label>
         <div class="display-options">
-          <button type="button" class="display-toggle" :aria-pressed="cardOnly" @click="toggleCardOnly">{{ cardOnly ? '全体を表示' : '周囲を隠す' }}</button>
           <button type="button" class="phonetic-toggle" :aria-pressed="phonetic" @click="togglePhonetic">音韻符号化 {{ phonetic ? 'ON' : 'OFF' }}</button>
         </div>
       </div>
       <div class="card" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
         <div class="card-display">
           <span class="eyebrow question-number">問題{{ questionNumber }}/{{ study.remainingCount }}</span>
+          <button type="button" class="display-toggle" :aria-pressed="cardOnly" :aria-label="cardOnly ? '周囲を表示' : '周囲を隠す'" :title="cardOnly ? '周囲を表示' : '周囲を隠す'" @click="toggleCardOnly">
+            <span aria-hidden="true">⛶</span>
+          </button>
         </div>
         <button ref="question" type="button" class="question" :class="{ 'space-flipped': spaceFlipped }" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
           @focus="spaceFlipped = false" @blur="spaceFlipped = false"
@@ -264,7 +266,7 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--vp-c-bra
 .key-guide { font-size: 12px; }
 .chunk, .dependencies { margin: 6px 0; font-size: 14px; color: var(--vp-c-text-2); overflow-wrap: anywhere; }
 .answer :deep(img) { display: block; max-width: 100%; height: auto; margin: 10px 0; }
-.card-display { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 6px 20px 0; }
+.card-display { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 20px 0; }
 .card-display .question-number { padding-top: 0; }
 .card-preferences { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 8px; }
 .controls-order { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--vp-c-text-2); }
@@ -272,7 +274,9 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--vp-c-bra
 .display-options { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 button.phonetic-toggle { min-height: 44px; padding: 6px 10px; font-size: 12px; line-height: 1.5; }
 .answer.hide-phonetic :deep(.phonetic-reading) { display: none; }
-button.display-toggle { min-height: 44px; padding: 6px 10px; font-size: 12px; line-height: 1.5; }
+button.display-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; min-height: 44px; padding: 10px; color: var(--vp-c-brand-1); }
+.display-toggle span { font-size: 24px; line-height: 1; }
+button.display-toggle[aria-pressed="true"] { border-color: var(--vp-c-brand-1); background: var(--vp-c-bg-soft); }
 :global(html.wiki-card-only .VPNav), :global(html.wiki-card-only .VPLocalNav), :global(html.wiki-card-only .VPFooter), :global(html.wiki-card-only .analytics-preferences), :global(html.wiki-card-only .analytics) { display: none; }
 :global(html.wiki-card-only .VPContent) { padding-top: 0; }
 .card { touch-action: pan-y pinch-zoom; border: 1px solid var(--vp-c-divider); border-radius: 16px; overflow: hidden; background: var(--vp-c-bg); }

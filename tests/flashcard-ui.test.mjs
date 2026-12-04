@@ -88,12 +88,14 @@ test('card-only mode hides surrounding UI, retains the chunk and card controls, 
   try {
     await Vue.nextTick()
     assert.equal(view.byClass('display-toggle').props['aria-pressed'], false)
+    assert.equal(view.byClass('display-toggle').props['aria-label'], '周囲を隠す')
     view.byClass('display-toggle').props.onClick()
     await Vue.nextTick()
     assert.equal(view.byClass('display-toggle').props['aria-pressed'], true)
+    assert.equal(view.byClass('display-toggle').props['aria-label'], '周囲を表示')
     assert(view.classes.has('wiki-card-only'))
-    for (const name of ['back', 'classification', 'summary', 'options', 'study-note', 'position']) assert.equal(view.byClass(name).style.display, 'none', name)
-    for (const name of ['chunk', 'question', 'controls']) assert.notEqual(view.byClass(name).style.display, 'none', name)
+    for (const name of ['back', 'classification', 'summary', 'options', 'study-note', 'position', 'card-preferences', 'swipe-hint']) assert.equal(view.byClass(name).style.display, 'none', name)
+    for (const name of ['chunk', 'question', 'controls', 'display-toggle']) assert.notEqual(view.byClass(name).style.display, 'none', name)
     assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
     view.byClass('display-toggle').props.onClick()
     await Vue.nextTick()
@@ -370,7 +372,7 @@ test('right swipes restore learned questions from the card and the completion pa
   } finally { view.dispose() }
 })
 
-test('phonetic switch hides only reading blocks, keeps grading state and stays available in card-only mode', async () => {
+test('phonetic switch preserves its setting while preferences are hidden in card-only mode', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
@@ -387,7 +389,8 @@ test('phonetic switch hides only reading blocks, keeps grading state and stays a
     assert.equal(view.values.get('sw428.wiki.flashcards.phonetic.v1'), 'off')
     view.byClass('display-toggle').props.onClick()
     await Vue.nextTick()
-    assert(view.byClass('phonetic-toggle'))
+    assert.equal(view.byClass('card-preferences').style.display, 'none')
+    assert.equal(view.byClass('phonetic-toggle').props['aria-pressed'], false)
     view.values.set('sw428.wiki.flashcards.phonetic.v1', 'on')
     view.listeners.get('storage')({ key: 'sw428.wiki.flashcards.phonetic.v1' })
     await Vue.nextTick()
