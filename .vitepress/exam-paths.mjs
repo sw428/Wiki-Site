@@ -23,7 +23,7 @@ export function examEntries(files) {
   for (const file of [...files].sort()) {
     if (!isExamDeckPath(file) || entries.has(file)) continue
     const name = file.slice(examRoot.length).replace(/\.md$/, '')
-    entries.set(file, { text: name.replace(/^\d+_/, ''), link: '/' + file.replace(/\.md$/, '.html') })
+    entries.set(file, { text: name.replace(/^\d+_/, '') + '単語帳', link: '/' + file.replace(/\.md$/, '.html') })
   }
   return [...entries.values()]
 }

@@ -11,8 +11,8 @@ const web = '09_暗記/04_JavaScript.md'
 
 test('qualification list has one direct entry per exam and excludes internal and learned pages', () => {
   assert.deepEqual(examEntries([it.replace('01_ITパスポート', '00_整理マップ'), it, it, other, web, it.replace('01_ITパスポート', '01_ITパスポート_覚えたリスト')]), [
-    { text: 'ITパスポート', link: '/' + it.replace('.md', '.html') },
-    { text: '基本情報', link: '/' + other.replace('.md', '.html') }
+    { text: 'ITパスポート単語帳', link: '/' + it.replace('.md', '.html') },
+    { text: '基本情報単語帳', link: '/' + other.replace('.md', '.html') }
   ])
   assert.deepEqual(examEntries([web]), [])
   assert.ok(isExamPath(it))

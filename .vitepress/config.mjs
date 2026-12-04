@@ -28,7 +28,7 @@ function makeSidebar() {
   }
   const visit = (node) => Object.entries(node).map(([name, value]) => typeof value === 'string'
     ? { text: pageTitle(value), link: '/' + value.replace(/\.md$/, '.html') }
-    : { text: displayTitle(name), collapsed: true, items: visit(value) })
+    : { text: displayTitle(name), collapsed: true, items: [...visit(value), ...(name === '09_暗記' ? examEntries(Object.keys(manifest.files)) : [])] })
   return [{ text: 'ホーム', link: '/' }, ...visit(tree)]
 }
 const base = process.env.SITE_BASE || '/'
@@ -85,7 +85,6 @@ export default defineConfig({
   themeConfig: {
     siteTitle: 'Web制作・学習Wiki',
     sidebar: makeSidebar(),
-    examItems: examEntries(Object.keys(manifest.files)),
     nav: [],
     aside: false,
     outline: false,
