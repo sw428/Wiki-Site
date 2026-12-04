@@ -27,6 +27,18 @@ const notice = ref(''), settingsNotice = ref(''), ready = ref(false), question =
 const batchSizes = computed(() => batchSizeOptions(selectedCards.value.length, study.batchSize))
 const cardOnly = ref(false)
 const spaceFlipped = ref(false)
+const copyState = ref('コピー')
+watch(() => study.current?.id, () => { copyState.value = 'コピー' })
+function flipQuestion() {
+  if (window.getSelection()?.isCollapsed === false) return
+  study.revealed = !study.revealed
+}
+async function copyQuestion() {
+  try {
+    await window.navigator.clipboard.writeText(question.value.textContent.trim())
+    copyState.value = 'コピー済み'
+  } catch { copyState.value = 'コピー不可' }
+}
 const phonetic = ref(true)
 function togglePhonetic() {
   phonetic.value = !phonetic.value
@@ -190,10 +202,11 @@ onUnmounted(() => {
         </div>
         <div class="card-display">
           <span class="eyebrow question-number">問題{{ questionNumber }}/{{ study.remainingCount }}</span>
+          <button type="button" class="copy-question" aria-label="問題文をコピー" :title="copyState === 'コピー不可' ? '問題文を選択してコピーしてください' : '問題文をコピー'" @click="copyQuestion"><span aria-live="polite">{{ copyState }}</span></button>
         </div>
         <button ref="question" type="button" class="question" :class="{ 'space-flipped': spaceFlipped }" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
           @focus="spaceFlipped = false" @blur="spaceFlipped = false"
-          @click="study.revealed = !study.revealed">
+          @click="flipQuestion">
           <span class="prompt" v-html="study.current.questionHtml" />
         </button>
         <div v-if="study.revealed" id="flashcard-answer" class="answer" :class="{ 'hide-phonetic': !phonetic }" aria-live="polite">
@@ -262,6 +275,7 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--vp-c-bra
 .answer :deep(img) { display: block; max-width: 100%; height: auto; margin: 10px 0; }
 .card-display { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 6px 20px 0; }
 .card-display .question-number { padding-top: 0; }
+button.copy-question { min-height: 32px; padding: 4px 8px; font-size: 12px; line-height: 1.5; }
 .card-preferences { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 20px 0; }
 .controls-order { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--vp-c-text-2); }
 .controls-order select { min-height: 32px; border: 1px solid var(--vp-c-divider); border-radius: 6px; padding: 4px 8px; color: var(--vp-c-text-1); background: var(--vp-c-bg); font: inherit; }
@@ -277,7 +291,7 @@ button:hover:not(:disabled):not(.question) { background: var(--vp-c-bg-soft); }
 button:disabled { opacity: .45; cursor: default; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--vp-c-brand-1); outline-offset: 4px; }
 .question.space-flipped:focus-visible { outline: none; }
-.question { display: block; width: 100%; border: 0; border-radius: 0; padding: 18px 20px; text-align: left; }
+.question { -webkit-user-select: text; user-select: text; display: block; width: 100%; border: 0; border-radius: 0; padding: 18px 20px; text-align: left; }
 .prompt { display: block; margin: 8px 0 12px; min-height: 0; font-size: clamp(18px, 3vw, 23px); font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; }
 .answer { border-top: 1px solid var(--vp-c-divider); padding: 14px 20px; background: var(--vp-c-bg-alt); overflow-wrap: anywhere; }
 .answer :deep(p) { margin: 10px 0 0; }
