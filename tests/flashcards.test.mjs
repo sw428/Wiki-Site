@@ -185,3 +185,14 @@ test('build asset collection includes only allowed images from card decks, exclu
   const published = { files: { [file]: {}, [image]: {}, [example]: {}, '09_暗記/01_暗記の使い方.md': {} } }
   assert.deepEqual(deckAssets([{ path: file, source: doc }, { path: '09_暗記/01_暗記の使い方.md', source: '![例](../' + example + ')' }], published), [image])
 })
+
+test('phonetic markers cover each reading label and paragraph or list without covering code or explanation', () => {
+  const answer = ['`const position = 1`', '**音読**', '「コンスト、ポジション」', '補足の説明です。', '`position + 1`', '**音読**', '- 「ポジション」\n- 「プラス、イチ」', '最後の説明です。'].join('\n\n')
+  const result = buildDecks([{ path: file, source: '# JS\n' + card('JS-001', '問い', answer) }], manifest)[0].cards[0]
+  assert.equal((result.answerHtml.match(/class="phonetic-reading"/g) || []).length, 4)
+  assert.match(result.answerHtml, /<p><code>const position = 1<\/code><\/p>/)
+  assert.match(result.answerHtml, /<p>補足の説明です。<\/p>/)
+  assert.match(result.answerHtml, /<ul class="phonetic-reading">/)
+  assert.match(result.answerHtml, /<p>最後の説明です。<\/p>/)
+  assert.doesNotMatch(buildDecks([{ path: file, source }], manifest)[0].cards[0].answerHtml, /phonetic-reading/)
+})

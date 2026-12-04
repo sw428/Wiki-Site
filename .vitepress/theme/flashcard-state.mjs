@@ -25,8 +25,9 @@ export function validBatchSize(value) {
 export function createStudy(cards = [], history = {}, random = Math.random, batchSize = defaultBatchSize) {
   const study = {
     cards: [...cards], history: cleanHistory(history), batchSize: validBatchSize(batchSize) ? batchSize : defaultBatchSize,
-    queue: [], batchIds: [], order: [], index: 0, revealed: false, shuffled: false,
+    queue: [], batchIds: [], order: [], visited: [], index: 0, revealed: false, shuffled: false,
     get current() { return this.cards.find(c => c.id === this.order[this.index]) || null },
+    get canGoBack() { return this.visited.length > 0 || this.order.length > 0 },
     get knownCount() { return this.cards.filter(c => this.history[c.id] === true).length },
     get remainingCount() { return this.cards.length - this.knownCount },
     get percent() { return this.cards.length ? Math.round(this.knownCount / this.cards.length * 100) : 0 },
@@ -50,6 +51,7 @@ export function createStudy(cards = [], history = {}, random = Math.random, batc
       this.selectBatch(preferred)
     },
     selectBatch(preferred) {
+      this.visited = []
       const eligible = new Set(this.cards.filter(c => this.history[c.id] !== true).map(c => c.id))
       this.queue = this.queue.filter(id => eligible.has(id))
       this.batchIds = this.batchSize ? this.queue.slice(0, this.batchSize) : [...this.queue]
@@ -71,14 +73,23 @@ export function createStudy(cards = [], history = {}, random = Math.random, batc
     },
     setRandom(value) { this.shuffled = Boolean(value); this.startBatch() },
     move(step) {
+      if (step < 0 && this.visited.length) {
+        const previous = this.visited.pop()
+        const changed = this.history[previous] === true
+        if (changed) this.history = { ...this.history, [previous]: false }
+        this.reconcile(previous)
+        return changed
+      }
+      if (step > 0 && this.current) this.visited.push(this.current.id)
       this.index = this.order.length ? (this.index + step + this.order.length) % this.order.length : 0
       this.revealed = false
+      return false
     },
     rate(value) {
       if (!this.current || typeof value !== 'boolean') return false
       const next = this.order[(this.index + 1) % this.order.length]
       this.history = { ...this.history, [this.current.id]: value }
-      if (value) this.reconcile(next)
+      if (value) { this.visited.push(this.current.id); this.reconcile(next) }
       else this.move(1)
       return true
     },

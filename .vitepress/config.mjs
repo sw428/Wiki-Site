@@ -1,6 +1,7 @@
 import { analyticsHead } from './analytics.mjs'
 import { writeLegacyRedirect } from './legacy-redirects.mjs'
 import { isDeckPath, deckAssets } from './flashcards.mjs'
+import { isExamPath, examEntries } from './exam-paths.mjs'
 import { defineConfig } from 'vitepress'
 import { readFileSync, mkdirSync, copyFileSync } from 'node:fs'
 import path from 'node:path'
@@ -19,7 +20,7 @@ function pageTitle(rel) {
 function makeSidebar() {
   const tree = {}
   for (const rel of Object.keys(manifest.files).sort()) {
-    if (!rel.endsWith('.md') || rel === 'index.md') continue
+    if (!rel.endsWith('.md') || rel === 'index.md' || isExamPath(rel)) continue
     const parts = rel.split('/')
     let node = tree
     for (const part of parts.slice(0, -1)) node = node[part] ||= {}
@@ -84,6 +85,7 @@ export default defineConfig({
   themeConfig: {
     siteTitle: 'Web制作・学習Wiki',
     sidebar: makeSidebar(),
+    examItems: examEntries(Object.keys(manifest.files)),
     nav: [],
     aside: false,
     outline: false,

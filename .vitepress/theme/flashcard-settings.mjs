@@ -42,3 +42,13 @@ export function saveControlsOrder(getStorage, value) {
   try { getStorage().setItem(controlsOrderKey, value); return true }
   catch { return false }
 }
+
+export const phoneticKey = 'sw428.wiki.flashcards.phonetic.v1'
+export function loadPhonetic(getStorage) {
+  try { return getStorage().getItem(phoneticKey) !== 'off' }
+  catch { return true }
+}
+export function savePhonetic(getStorage, enabled) {
+  try { getStorage().setItem(phoneticKey, enabled ? 'on' : 'off'); return true }
+  catch { return false }
+}

@@ -11,14 +11,14 @@ const storage = () => {
   return { values, getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) }
 }
 
-test('known cards are excluded immediately and stay excluded after navigation, switching and reload', () => {
+test('known cards stay excluded after forward navigation, switching and reload', () => {
   const study = createStudy(cards, { 'JS-002': true })
   assert.equal(study.order.length, 10)
   assert.ok(!study.order.includes('JS-002'))
   remember(study)
   assert.equal(study.current.id, 'JS-003')
   assert.ok(!study.order.includes('JS-001'))
-  study.move(-1)
+  study.move(1)
   assert.notEqual(study.current.id, 'JS-001')
   study.setCards(cards.slice(0, 3))
   assert.deepEqual(study.order, ['JS-003'])
@@ -262,4 +262,73 @@ test('button-order preferences validate all permutations and tolerate unavailabl
   assert.equal(loadControlsOrder(() => ({ getItem: () => 'invalid' })), valid[0])
   assert.equal(loadControlsOrder(() => { throw Error('security') }), valid[0])
   assert.equal(saveControlsOrder(() => ({ setItem() { throw Error('quota') } }), valid[0]), false)
+})
+
+test('going back restores the last learned card and its remaining count without restoring older saved cards', () => {
+  const study = createStudy(cards, { 'JS-002': true }, () => 0, 3)
+  remember(study)
+  assert.equal(study.current.id, 'JS-003')
+  assert.equal(study.move(-1), true)
+  assert.equal(study.current.id, 'JS-001')
+  assert.equal(study.history['JS-001'], false)
+  assert.equal(study.history['JS-002'], true)
+  assert.equal(study.knownCount, 1)
+  assert.equal(study.remainingCount, 24)
+  assert.equal(study.order.length, 3)
+  assert.equal(study.revealed, false)
+  const saved = storage()
+  saveHistory(() => saved, study.history)
+  assert.equal(createStudy(cards, loadHistory(() => saved).history).current.id, 'JS-001')
+  remember(study)
+  assert.equal(study.current.id, 'JS-003')
+})
+
+test('back follows actual visits in shuffled sets and can undo the final answer', () => {
+  const study = createStudy(cards.slice(0, 3), {}, () => 0)
+  study.setRandom(true)
+  const order = [...study.order]
+  remember(study)
+  study.rate(false)
+  remember(study)
+  assert.equal(study.move(-1), true)
+  assert.equal(study.current.id, order[2])
+  assert.equal(study.move(-1), false)
+  assert.equal(study.current.id, order[1])
+  assert.equal(study.move(-1), true)
+  assert.equal(study.current.id, order[0])
+  const single = createStudy(cards.slice(0, 1))
+  remember(single)
+  assert.equal(single.current, null)
+  assert.equal(single.move(-1), true)
+  assert.equal(single.current.id, 'JS-001')
+  assert.equal(single.remainingCount, 1)
+})
+
+test('new sets, filters, settings, resets and external history clear the back trail', () => {
+  for (const change of [s => s.nextBatch(), s => s.setCards(cards.slice(3)), s => s.setBatchSize(2), s => s.setRandom(true), s => s.restore(s.history)]) {
+    const study = createStudy(cards, {}, () => 0, 3)
+    remember(study)
+    change(study)
+    assert.deepEqual(study.visited, [])
+    study.move(-1)
+    assert.equal(study.history['JS-001'], true)
+  }
+  const study = createStudy(cards)
+  remember(study)
+  study.reset()
+  assert.deepEqual(study.visited, [])
+})
+
+test('phonetic preference defaults on and persists independently of learning history', async () => {
+  const { phoneticKey, loadPhonetic, savePhonetic } = await import('../.vitepress/theme/flashcard-settings.mjs')
+  const saved = storage()
+  assert.equal(loadPhonetic(() => saved), true)
+  assert.equal(savePhonetic(() => saved, false), true)
+  assert.equal(saved.getItem(phoneticKey), 'off')
+  assert.equal(loadPhonetic(() => saved), false)
+  assert.equal(savePhonetic(() => saved, true), true)
+  assert.equal(loadPhonetic(() => saved), true)
+  const unavailable = () => { throw Error('blocked') }
+  assert.equal(loadPhonetic(unavailable), true)
+  assert.equal(savePhonetic(unavailable, false), false)
 })

@@ -1,10 +1,11 @@
 import MarkdownIt from 'markdown-it'
+import { isExamDeckPath } from './exam-paths.mjs'
 import { localTarget, publicLinks } from './public-links.mjs'
 
 import { cardId } from './theme/flashcard-categories.mjs'
 export { cardId }
 export function isDeckPath(file) {
-  return /^09_暗記\/(?!00_|01_)[^/]+\.md$/.test(file)
+  return /^09_暗記\/(?!00_|01_)[^/]+\.md$/.test(file) || isExamDeckPath(file)
 }
 
 export function parseDeck(source, file) {
@@ -64,6 +65,18 @@ export function parseDeck(source, file) {
   return { path: file, title: headings[0].name, purposes, technology, cards }
 }
 
+function renderAnswer(renderer, source, env) {
+  const tokens = renderer.parse(source, env)
+  for (let i = 0; i < tokens.length - 3; i++) {
+    if (tokens[i].type !== 'paragraph_open' || tokens[i].level !== 0 || tokens[i + 1].content !== '**音読**' || tokens[i + 2].type !== 'paragraph_close') continue
+    const reading = tokens[i + 3]
+    if (!['paragraph_open', 'bullet_list_open', 'ordered_list_open'].includes(reading.type)) continue
+    tokens[i].attrJoin('class', 'phonetic-reading')
+    reading.attrJoin('class', 'phonetic-reading')
+  }
+  return renderer.renderer.render(tokens, renderer.options, env)
+}
+
 export function buildDecks(documents, manifest, base = '/') {
   const ids = new Set(), selected = new Set(Object.keys(manifest.files))
   const renderer = new MarkdownIt({ html: false }).use(publicLinks, manifest)
@@ -97,7 +110,7 @@ export function buildDecks(documents, manifest, base = '/') {
   }
   return decks.map(deck => ({ ...deck, cards: deck.cards.map(card => {
     const env = { relativePath: deck.path }
-    return { id: card.id, level: card.level, dependsOn: card.dependsOn, purposes: card.purposes, questionHtml: renderer.renderInline(card.question, env), answerHtml: renderer.render(card.answer, env), referenceHtml: renderer.render(card.reference, env) }
+    return { id: card.id, level: card.level, dependsOn: card.dependsOn, purposes: card.purposes, questionHtml: renderer.renderInline(card.question, env), answerHtml: renderAnswer(renderer, card.answer, env), referenceHtml: renderer.render(card.reference, env) }
   }) }))
 }
 

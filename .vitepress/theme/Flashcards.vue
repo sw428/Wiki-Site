@@ -2,28 +2,37 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { data as decks } from '../flashcards.data.js'
+import { examGroup, isExamPath, scopeDecks } from '../exam-paths.mjs'
 import { defaultSelection, listPurposes, listTechnologies, listLevels, selectCards } from './flashcard-categories.mjs'
 import { createStudy, loadHistory, saveHistory, storageKey } from './flashcard-state.mjs'
-import { batchSizeOptions, loadSettings, saveSettings, settingsKey, controlsOrderKey, controlsOrderOptions, loadControlsOrder, saveControlsOrder } from './flashcard-settings.mjs'
+import { batchSizeOptions, loadSettings, saveSettings, settingsKey, controlsOrderKey, controlsOrderOptions, loadControlsOrder, saveControlsOrder, phoneticKey, loadPhonetic, savePhonetic } from './flashcard-settings.mjs'
 import { blocksSwipe, createSwipe } from './flashcard-swipe.mjs'
 
 const { page } = useData()
+const scopedDecks = computed(() => scopeDecks(decks, page.value.relativePath))
 const deck = computed(() => decks.find(item => item.path === page.value.relativePath))
-const selection = reactive(defaultSelection(decks, page.value.relativePath))
-const purposes = computed(() => listPurposes(decks))
-const technologies = computed(() => listTechnologies(decks, selection.purpose))
-const levels = computed(() => listLevels(decks, selection.purpose, selection.technology))
-const selectedCards = computed(() => selectCards(decks, selection))
+const selection = reactive(defaultSelection(scopedDecks.value, page.value.relativePath))
+const purposes = computed(() => listPurposes(scopedDecks.value, !isExamPath(page.value.relativePath)))
+const technologies = computed(() => listTechnologies(scopedDecks.value, selection.purpose))
+const levels = computed(() => listLevels(scopedDecks.value, selection.purpose, selection.technology))
+const selectedCards = computed(() => selectCards(scopedDecks.value, selection))
 const study = reactive(createStudy(selectedCards.value))
 function choosePurpose(value) {
   selection.purpose = value
-  selection.technology = listTechnologies(decks, value)[0] || ''
+  selection.technology = listTechnologies(scopedDecks.value, value)[0] || ''
   selection.level = 'all'
 }
 function chooseTechnology(value) { selection.technology = value; selection.level = 'all' }
 const notice = ref(''), settingsNotice = ref(''), ready = ref(false), question = ref()
 const batchSizes = computed(() => batchSizeOptions(selectedCards.value.length, study.batchSize))
 const cardOnly = ref(false)
+const spaceFlipped = ref(false)
+const phonetic = ref(true)
+function togglePhonetic() {
+  phonetic.value = !phonetic.value
+  swipe.cancel()
+  if (!savePhonetic(() => window.localStorage, phonetic.value)) settingsNotice.value = '音韻符号化の表示設定を保存できません。この画面では変更した設定を使えます。'
+}
 const controlsOrder = ref(controlsOrderOptions[0].value)
 function changeControlsOrder(value) {
   if (!controlsOrderOptions.some(option => option.value === value)) return
@@ -41,10 +50,10 @@ watch(cardOnly, value => document.documentElement.classList.toggle('wiki-card-on
 watch([() => study.current, notice, settingsNotice], ([card, warning, settingsWarning]) => {
   if (!card || warning || settingsWarning) cardOnly.value = false
 })
-const learned = withBase('/09_暗記/01_覚えたリスト.html')
+const learned = computed(() => withBase(examGroup(page.value.relativePath) ? '/' + examGroup(page.value.relativePath) + '_覚えたリスト.html' : '/09_暗記/01_覚えたリスト.html'))
 const intro = withBase('/09_暗記/01_暗記の使い方.html')
 const questionNumber = computed(() => selectedCards.value.findIndex(card => card.id === study.current?.id) + 1)
-watch(() => deck.value?.path, () => Object.assign(selection, defaultSelection(decks, page.value.relativePath)))
+watch(() => deck.value?.path, () => Object.assign(selection, defaultSelection(scopedDecks.value, page.value.relativePath)))
 watch(selectedCards, cards => { swipe.cancel(); study.setCards(cards) })
 function restore() {
   const result = loadHistory(() => window.localStorage)
@@ -70,6 +79,9 @@ function changeBatchSize(value) {
   settingsNotice.value = saveSettings(() => window.localStorage, value) ? ''
     : '問題数の設定を保存できません。この画面では変更した設定を使えます。'
 }
+function move(step) {
+  if (study.move(step)) persist()
+}
 function startNextBatch() { study.nextBatch(); focusQuestion() }
 function beginSwipe(event) {
   swipe.begin(event, blocksSwipe(event.target))
@@ -77,9 +89,9 @@ function beginSwipe(event) {
 function endSwipe(event) {
   if (window.getSelection()?.isCollapsed === false) { swipe.cancel(); return }
   const step = swipe.end(event)
-  if (!step || !study.current) return
+  if (!step || (!study.current && !(step < 0 && study.canGoBack))) return
   if (event.cancelable) event.preventDefault()
-  study.move(step)
+  move(step)
 }
 function blockSwipeClick(event) {
   if (event.detail === 0 || !swipe.consumeClick()) return
@@ -90,22 +102,23 @@ function reset() {
   if (window.confirm('この選択範囲の学習履歴をリセットして、覚えた問題も再出題しますか？')) { study.reset(); persist(); focusQuestion() }
 }
 function keyboard(event) {
-  if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !ready.value || !study.current) return
+  if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !ready.value || (!study.current && !(event.key === 'ArrowDown' && study.canGoBack))) return
   const control = event.target?.closest?.('a, button, input, select, textarea, [contenteditable], [role="textbox"]')
   if (event.target?.isContentEditable || (control && !control.matches('.question, .controls button'))) return
   if (!['ArrowLeft', 'ArrowRight', ' ', 'ArrowDown'].includes(event.key)) return
   event.preventDefault()
   swipe.cancel()
-  if (event.key === ' ') study.revealed = !study.revealed
-  else if (event.key === 'ArrowDown') { study.move(-1); focusQuestion() }
+  if (event.key === ' ') { spaceFlipped.value = true; study.revealed = !study.revealed }
+  else if (event.key === 'ArrowDown') { move(-1); focusQuestion() }
   else rate(event.key === 'ArrowLeft')
 }
 function storageChanged(event) {
+  if (event.key === phoneticKey || event.key === null) phonetic.value = loadPhonetic(() => window.localStorage)
   if (event.key === controlsOrderKey || event.key === null) controlsOrder.value = loadControlsOrder(() => window.localStorage)
   if (event.key === settingsKey || event.key === null) restoreSettings()
   if (event.key === storageKey || event.key === null) restore()
 }
-onMounted(() => { controlsOrder.value = loadControlsOrder(() => window.localStorage); restoreSettings(); restore(); ready.value = true; window.addEventListener('storage', storageChanged); window.addEventListener('keydown', keyboard) })
+onMounted(() => { phonetic.value = loadPhonetic(() => window.localStorage); controlsOrder.value = loadControlsOrder(() => window.localStorage); restoreSettings(); restore(); ready.value = true; window.addEventListener('storage', storageChanged); window.addEventListener('keydown', keyboard) })
 onUnmounted(() => {
   window.removeEventListener('storage', storageChanged)
   window.removeEventListener('keydown', keyboard)
@@ -165,21 +178,25 @@ onUnmounted(() => {
       <p v-if="study.current.level !== null" class="chunk">チャンクレベル {{ study.current.level }}</p>
       <div class="card" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
         <div class="card-preferences">
-          <label class="controls-order">ボタンの並び
+          <label class="controls-order"><span class="sr-only">ボタンの並び</span>
             <select class="controls-order-select" :value="controlsOrder" @change="changeControlsOrder($event.target.value)">
               <option v-for="option in controlsOrderOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select>
           </label>
+          <div class="display-options">
+            <button type="button" class="display-toggle" :aria-pressed="cardOnly" @click="toggleCardOnly">{{ cardOnly ? '全体を表示' : '周囲を隠す' }}</button>
+            <button type="button" class="phonetic-toggle" :aria-pressed="phonetic" @click="togglePhonetic">音韻符号化 {{ phonetic ? 'ON' : 'OFF' }}</button>
+          </div>
         </div>
         <div class="card-display">
           <span class="eyebrow question-number">問題{{ questionNumber }}/{{ study.remainingCount }}</span>
-          <button type="button" class="display-toggle" :aria-pressed="cardOnly" @click="toggleCardOnly">{{ cardOnly ? '全体を表示' : '周囲を隠す' }}</button>
         </div>
-        <button ref="question" type="button" class="question" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
+        <button ref="question" type="button" class="question" :class="{ 'space-flipped': spaceFlipped }" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
+          @focus="spaceFlipped = false" @blur="spaceFlipped = false"
           @click="study.revealed = !study.revealed">
           <span class="prompt" v-html="study.current.questionHtml" />
         </button>
-        <div v-if="study.revealed" id="flashcard-answer" class="answer" aria-live="polite">
+        <div v-if="study.revealed" id="flashcard-answer" class="answer" :class="{ 'hide-phonetic': !phonetic }" aria-live="polite">
           <p class="eyebrow">答え</p><div v-html="study.current.answerHtml" />
         </div>
         <div class="controls">
@@ -197,7 +214,7 @@ onUnmounted(() => {
       <p class="swipe-hint">左スワイプで次へ・右スワイプで前へ</p>
       <button v-show="!cardOnly" v-if="study.hasMore" type="button" class="next-batch" @click="startNextBatch">次のセットへ</button>
     </template>
-    <div v-else class="empty" role="status">
+    <div v-else class="empty" role="status" @pointerdown.passive="beginSwipe" @pointerup="endSwipe" @pointercancel="swipe.cancel()" @click.capture="blockSwipeClick">
       <h2>{{ study.hasMore ? 'このセットをすべて覚えました' : study.cards.length ? '全問、習得済みです' : selection.technology ? 'この技術分野の問題は準備中です' : 'この用途の問題は準備中です' }}</h2>
       <p v-if="study.hasMore">未習得の問題は、あと{{ study.remainingCount }}問あります。</p>
       <p v-else>{{ study.cards.length ? 'もう一度出題するには、上の「リセット」を使ってください。' : '問題が追加されると、ここから学習できます。' }}</p>
@@ -244,18 +261,22 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--vp-c-bra
 .chunk, .dependencies { margin: 6px 0; font-size: 14px; color: var(--vp-c-text-2); overflow-wrap: anywhere; }
 .answer :deep(img) { display: block; max-width: 100%; height: auto; margin: 10px 0; }
 .card-display { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 6px 20px 0; }
-.card-display .question-number { padding-top: 12px; }
-.card-preferences { padding: 6px 20px 0; }
+.card-display .question-number { padding-top: 0; }
+.card-preferences { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 20px 0; }
 .controls-order { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--vp-c-text-2); }
 .controls-order select { min-height: 32px; border: 1px solid var(--vp-c-divider); border-radius: 6px; padding: 4px 8px; color: var(--vp-c-text-1); background: var(--vp-c-bg); font: inherit; }
+.display-options { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+button.phonetic-toggle { min-height: 44px; padding: 6px 10px; font-size: 12px; line-height: 1.5; }
+.answer.hide-phonetic :deep(.phonetic-reading) { display: none; }
 button.display-toggle { min-height: 44px; padding: 6px 10px; font-size: 12px; line-height: 1.5; }
 :global(html.wiki-card-only .VPNav), :global(html.wiki-card-only .VPLocalNav), :global(html.wiki-card-only .VPFooter), :global(html.wiki-card-only .analytics-preferences), :global(html.wiki-card-only .analytics) { display: none; }
 :global(html.wiki-card-only .VPContent) { padding-top: 0; }
 .card { touch-action: pan-y pinch-zoom; border: 1px solid var(--vp-c-divider); border-radius: 16px; overflow: hidden; background: var(--vp-c-bg); }
 button { font: inherit; color: var(--vp-c-text-1); cursor: pointer; border: 1px solid var(--vp-c-divider); border-radius: 8px; padding: 10px 18px; background: var(--vp-c-bg); min-height: 44px; }
-button:hover:not(:disabled) { background: var(--vp-c-bg-soft); }
+button:hover:not(:disabled):not(.question) { background: var(--vp-c-bg-soft); }
 button:disabled { opacity: .45; cursor: default; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--vp-c-brand-1); outline-offset: 4px; }
+.question.space-flipped:focus-visible { outline: none; }
 .question { display: block; width: 100%; border: 0; border-radius: 0; padding: 18px 20px; text-align: left; }
 .prompt { display: block; margin: 8px 0 12px; min-height: 0; font-size: clamp(18px, 3vw, 23px); font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; }
 .answer { border-top: 1px solid var(--vp-c-divider); padding: 14px 20px; background: var(--vp-c-bg-alt); overflow-wrap: anywhere; }

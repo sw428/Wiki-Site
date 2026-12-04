@@ -4,8 +4,8 @@ const technologyOf = deck => deck.technology || deck.title.replace(/単語帳$/,
 const purposesOf = deck => deck.purposes?.length ? deck.purposes : ['Web制作']
 const cardPurposes = (card, deck) => card.purposes?.length ? card.purposes : purposesOf(deck)
 
-export function listPurposes(decks) {
-  return unique(['Web制作', 'アプリ開発', ...decks.flatMap(deck => [...purposesOf(deck), ...deck.cards.flatMap(card => cardPurposes(card, deck))])])
+export function listPurposes(decks, includeDefaults = true) {
+  return unique([...(includeDefaults ? ['Web制作', 'アプリ開発'] : []), ...decks.flatMap(deck => [...purposesOf(deck), ...deck.cards.flatMap(card => cardPurposes(card, deck))])])
 }
 
 export function listTechnologies(decks, purpose) {

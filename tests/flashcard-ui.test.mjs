@@ -316,3 +316,81 @@ test('reordering the three bottom controls preserves learning data and restores 
     assert.deepEqual(labels(), ['まだ覚えていない', '答えを見る', '覚えた'])
   } finally { view.dispose() }
 })
+
+
+test('back restores a learned question, updates its denominator, saves the redo and works after completion', async () => {
+  const view = mount()
+  try {
+    await Vue.nextTick()
+    view.press('ArrowLeft')
+    await Vue.nextTick()
+    assert.equal(view.byClass('question-number').text, '問題2/1')
+    assert(view.press('ArrowDown').defaultPrevented)
+    await Vue.nextTick()
+    assert.equal(view.byClass('question-number').text, '問題1/2')
+    assert.equal(loadHistory(() => view.storage).history['HTML-001'], false)
+    assert.equal(view.byClass('answer'), undefined)
+    view.press('ArrowLeft')
+    await Vue.nextTick()
+    view.press('ArrowLeft')
+    await Vue.nextTick()
+    assert(view.byClass('empty'))
+    assert(view.press('ArrowDown').defaultPrevented)
+    await Vue.nextTick()
+    assert.equal(view.byClass('question-number').text, '問題2/1')
+    assert.equal(loadHistory(() => view.storage).history['HTML-001'], true)
+    assert.equal(loadHistory(() => view.storage).history['HTML-002'], false)
+  } finally { view.dispose() }
+})
+
+test('right swipes restore learned questions from the card and the completion panel', async () => {
+  const view = mount()
+  const swipeRight = node => {
+    const event = { pointerType: 'touch', pointerId: 1, clientX: 100, clientY: 100 }
+    node.props.onPointerdownPassive(event)
+    node.props.onPointerup({ ...event, clientX: 250 })
+  }
+  try {
+    window.getSelection = () => null
+    await Vue.nextTick()
+    view.press('ArrowLeft')
+    await Vue.nextTick()
+    swipeRight(view.byClass('card'))
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
+    assert.equal(loadHistory(() => view.storage).history['HTML-001'], false)
+    view.press('ArrowLeft')
+    await Vue.nextTick()
+    view.press('ArrowLeft')
+    await Vue.nextTick()
+    swipeRight(view.byClass('empty'))
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
+    assert.equal(loadHistory(() => view.storage).history['HTML-002'], false)
+  } finally { view.dispose() }
+})
+
+test('phonetic switch hides only reading blocks, keeps grading state and stays available in card-only mode', async () => {
+  const view = mount()
+  try {
+    await Vue.nextTick()
+    view.press(' ')
+    await Vue.nextTick()
+    const answer = view.byClass('answer')
+    assert.equal(view.byClass('phonetic-toggle').props['aria-pressed'], true)
+    view.byClass('phonetic-toggle').props.onClick()
+    await Vue.nextTick()
+    assert(hasClass(view.byClass('answer'), 'hide-phonetic'))
+    assert.equal(view.byClass('answer'), answer)
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
+    assert.deepEqual(loadHistory(() => view.storage).history, {})
+    assert.equal(view.values.get('sw428.wiki.flashcards.phonetic.v1'), 'off')
+    view.byClass('display-toggle').props.onClick()
+    await Vue.nextTick()
+    assert(view.byClass('phonetic-toggle'))
+    view.values.set('sw428.wiki.flashcards.phonetic.v1', 'on')
+    view.listeners.get('storage')({ key: 'sw428.wiki.flashcards.phonetic.v1' })
+    await Vue.nextTick()
+    assert(!hasClass(view.byClass('answer'), 'hide-phonetic'))
+  } finally { view.dispose() }
+})

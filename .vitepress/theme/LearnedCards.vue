@@ -1,25 +1,31 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { withBase } from 'vitepress'
+import { useData, withBase } from 'vitepress'
 import { data as decks } from '../flashcards.data.js'
+import { scopeDecks } from '../exam-paths.mjs'
+const { page } = useData()
 import { loadHistory, storageKey } from './flashcard-state.mjs'
 import { learnedCards } from './flashcard-learned.mjs'
+import { loadPhonetic, phoneticKey } from './flashcard-settings.mjs'
 
-const history = ref({}), ready = ref(false), notice = ref('')
-const cards = computed(() => learnedCards(decks, history.value))
+const history = ref({}), ready = ref(false), notice = ref(''), phonetic = ref(true)
+const cards = computed(() => learnedCards(scopeDecks(decks, page.value.relativePath), history.value))
 function restore() {
   const result = loadHistory(() => window.localStorage)
   history.value = result.history
   notice.value = result.error ? 'このブラウザに保存された学習履歴を読み込めませんでした。' : ''
   ready.value = true
 }
-function storageChanged(event) { if (event.key === storageKey || event.key === null) restore() }
-onMounted(() => { restore(); window.addEventListener('storage', storageChanged) })
+function storageChanged(event) {
+  if (event.key === phoneticKey || event.key === null) phonetic.value = loadPhonetic(() => window.localStorage)
+  if (event.key === storageKey || event.key === null) restore()
+}
+onMounted(() => { phonetic.value = loadPhonetic(() => window.localStorage); restore(); window.addEventListener('storage', storageChanged) })
 onUnmounted(() => window.removeEventListener('storage', storageChanged))
 </script>
 
 <template>
-  <section class="learned" aria-label="覚えた問題の一覧">
+  <section class="learned" :class="{ 'hide-phonetic': !phonetic }" aria-label="覚えた問題の一覧">
     <a :href="withBase('/09_暗記/01_暗記の使い方.html')">暗記の使い方</a>
     <p v-if="!ready" role="status">学習履歴を読み込んでいます。</p>
     <p v-else-if="notice" class="notice" role="status">{{ notice }}</p>
@@ -41,6 +47,7 @@ onUnmounted(() => window.removeEventListener('storage', storageChanged))
 </template>
 
 <style scoped>
+.learned.hide-phonetic :deep(.phonetic-reading) { display: none; }
 .learned-card { margin: 20px 0; padding: 16px 20px; border: 1px solid var(--vp-c-divider); border-radius: 12px; overflow-wrap: anywhere; }
 .meta { color: var(--vp-c-text-2); font-size: 13px; }
 .learned-question { font-weight: 600; }

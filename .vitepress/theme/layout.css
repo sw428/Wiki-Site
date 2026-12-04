@@ -52,3 +52,10 @@
 @media (max-width: 600px) {
   .Layout.wiki-flashcards .analytics-preferences { padding-right: 14px; padding-left: 14px; }
 }
+
+/* Keep the qualifications entry at the bottom of the article navigation. */
+.Layout .VPSidebar { padding-bottom: 24px; }
+.Layout .VPSidebar .nav { display: flex; flex-direction: column; min-height: calc(100dvh - 56px); }
+@media (min-width: 960px) {
+  .Layout .VPSidebar .nav { min-height: calc(100dvh - var(--vp-nav-height) - 24px); }
+}
