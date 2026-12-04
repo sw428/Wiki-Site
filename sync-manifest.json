@@ -1,7 +1,7 @@
 {
   "version": 1,
   "article_count": 226,
-  "asset_count": 130,
+  "asset_count": 138,
   "files": {
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/01_widthが箱ごとに決まる流れ.md": "49a1438bd4c03ceb819ff9f0cba7ff21aa3e4f679ad8076834f9ac6e8126e7e6",
     "01_導入/01_HTML・CSS/05_ボックスとdisplay/02_marginとpaddingの違い.md": "83bb0625328364bf3454846eec794cdeac56b92a1193c1509f4ea1adadca9b8e",
@@ -348,7 +348,15 @@
     "07_画像/02_img/暗記/09_09_03_CSS-018_画面下部の中央固定_01.svg": "669bbb4a4182993590afdb5cb7b7e3b8766e510b3c2ce29f9da8e262865eae56",
     "07_画像/02_img/暗記/09_09_04_JS-018_クリックによるメニュー切り替え_01.svg": "0748f41d7313d154b804d24e1dc7ea7126757c4063f8d85a7e59111db743b341",
     "07_画像/02_img/暗記/09_09_05_JQ-021_指定セクションへのスクロール_01.svg": "e3c75412fe56720803804bb877070b0848276cea2096f72a77b7a1c43b1575f8",
-    "09_暗記/01_暗記の使い方.md": "1d190af895c5cd2766e92660032ab8b05454e6f50568b6ad7f8f138eb3c0f37d",
+    "07_画像/02_img/暗記/ITパスポート/09_09_01_ITP-003_パレート図.svg": "b0b79982817ab07a31d43c5cbb139db032ae1e4d1ba42c9af1e25f415540174e",
+    "07_画像/02_img/暗記/ITパスポート/09_09_01_ITP-007_損益分岐点.svg": "45b59951a597df061b9dcd83920b555f6d5a6554090346c0081b1a5eb926b313",
+    "07_画像/02_img/暗記/ITパスポート/09_09_01_ITP-033_クラウド提供形態.svg": "7e20ba2807ac0bdd00a33c4b1a0103bd166f0a95b8ebca94be92487fd54078c1",
+    "07_画像/02_img/暗記/ITパスポート/09_09_01_ITP-047_クリティカルパス.svg": "9600bceb7fe6d433a004e77f09f714650ba76851d38944c9f7c95cc9cca2edfd",
+    "07_画像/02_img/暗記/ITパスポート/09_09_01_ITP-061_2進数の桁の重み.svg": "657412b67147cc3ba3899f92a89d0b04e81322c2368234aa037aa864fb39c12b",
+    "07_画像/02_img/暗記/ITパスポート/09_09_01_ITP-070_キューとスタック.svg": "35374bdd60846549f59ed3a256b8c6bae6e946c02381a95bcff4f2f208401604",
+    "07_画像/02_img/暗記/ITパスポート/09_09_01_ITP-083_主キーと外部キー.svg": "dd36d659f5451bbee261803ac49918be401faeb8798545ee2cbcbcb1333febb2",
+    "07_画像/02_img/暗記/ITパスポート/09_09_01_ITP-096_公開鍵暗号と電子署名.svg": "65fd7e1782a6c9d24fed9b4489ed8c1c63a3fb87cdf01b0e7ab762e5dd64b3ca",
+    "09_暗記/01_暗記の使い方.md": "a3e7e41eecad0da4c22cb926628f8b36bf2659313e856eefdf6930f38fc5858f",
     "09_暗記/01_覚えたリスト.md": "f9b9b785de1e44eeb5b3c4a931df3e0356887e11d641287e10edd382e7189277",
     "09_暗記/02_HTML.md": "d8b67f37a004ac821b44e6fbc5dd8fc4c535ff2317c951c5fab197b0b4f7e0cb",
     "09_暗記/03_CSS.md": "e5aecad95f0f9a823a80fa061f4f4182341f06b9fc62757ce31aeba9120b8c8b",
@@ -357,7 +365,7 @@
     "09_暗記/07_Git・GitHub.md": "6b57b86cf58341edd970f568d5f23e48e4521b55cb6e0665639fc276f1d8c341",
     "09_暗記/08_DevTools.md": "4b3b1633ed80501646abb16e84f58527026e442c21113beec468bbfed224e4af",
     "09_暗記/09_Webの仕組み・公開.md": "c8e0620d116bb230e96f99f47fd92c7a4dfc1d72b7257f871a6c93a5a369623b",
-    "09_暗記/資格試験/01_ITパスポート.md": "6de953d8e988b9cce8a1904dd5b8892693328e7a31479ba59c9d452caa2568f0",
+    "09_暗記/資格試験/01_ITパスポート.md": "0ba91ad20d685f6e19f5a8e8c7f5b8c87fc22e9807a50675e01ddb58e5a099a1",
     "09_暗記/資格試験/01_ITパスポート_覚えたリスト.md": "82e9e2387382454c5e4019a89e2a6b6f41ddc44f94c512d9483cf6c0938195d1",
     "index.md": "109c85ead4f169588ddec103e748f77f424918f0e45d76082688c8b4a8d181ab"
   },
@@ -1853,6 +1861,21 @@
     {
       "page": "09_暗記/09_Webの仕組み・公開.md",
       "url": "https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/資格試験/01_ITパスポート.md",
+      "url": "https://www.ipa.go.jp/shiken/syllabus/omgdg50000005kn1-att/syllabus_ip_ver6_5.pdf",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/資格試験/01_ITパスポート.md",
+      "url": "https://www.ipa.go.jp/shiken/syllabus/henkou/2026/20260630.html",
+      "embedded": false
+    },
+    {
+      "page": "09_暗記/資格試験/01_ITパスポート.md",
+      "url": "https://www.jftc.go.jp/toriteki/toritekigaiyo/gaiyo.html",
       "embedded": false
     },
     {
