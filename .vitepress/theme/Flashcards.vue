@@ -26,7 +26,9 @@ function chooseTechnology(value) { selection.technology = value; selection.level
 const notice = ref(''), settingsNotice = ref(''), ready = ref(false), question = ref()
 const batchSizes = computed(() => batchSizeOptions(selectedCards.value.length, study.batchSize))
 const cardOnly = ref(false)
-const keyboardFlipped = ref(false)
+const pressedRating = ref('')
+function clearRatingPress() { pressedRating.value = '' }
+function releaseRatingKey(event) { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') clearRatingPress() }
 function flipQuestion() {
   if (window.getSelection()?.isCollapsed === false) return
   study.revealed = !study.revealed
@@ -83,6 +85,9 @@ function changeBatchSize(value) {
   settingsNotice.value = saveSettings(() => window.localStorage, value) ? ''
     : '問題数の設定を保存できません。この画面では変更した設定を使えます。'
 }
+function changeStartQuestion(value) {
+  if (study.setStartQuestion(value)) swipe.cancel()
+}
 function move(step) {
   if (study.move(step)) persist()
 }
@@ -106,15 +111,15 @@ function reset() {
   if (window.confirm('この選択範囲の学習履歴をリセットして、覚えた問題も再出題しますか？')) { study.reset(); persist(); focusQuestion() }
 }
 function keyboard(event) {
-  if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !ready.value || (!study.current && !(event.key === 'ArrowDown' && study.canGoBack))) return
+  if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !ready.value || (!study.current && !(event.key === 'ArrowUp' && study.canGoBack))) return
   const control = event.target?.closest?.('a, button, input, select, textarea, [contenteditable], [role="textbox"]')
   if (event.target?.isContentEditable || (control && !control.matches('.question, .controls button'))) return
-  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', ' ', 'ArrowDown'].includes(event.key)) return
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', ' ', 'ArrowUp'].includes(event.key)) return
   event.preventDefault()
   swipe.cancel()
-  if (event.key === 'ArrowUp' || event.key === ' ') { keyboardFlipped.value = true; study.revealed = !study.revealed }
-  else if (event.key === 'ArrowDown') { move(-1); focusQuestion() }
-  else rate(event.key === 'ArrowRight')
+  if (event.key === 'ArrowDown' || event.key === ' ') study.revealed = !study.revealed
+  else if (event.key === 'ArrowUp') { move(-1); focusQuestion() }
+  else { pressedRating.value = event.key === 'ArrowRight' ? 'known' : 'unknown'; rate(event.key === 'ArrowRight') }
 }
 function storageChanged(event) {
   if (event.key === phoneticKey || event.key === null) phonetic.value = loadPhonetic(() => window.localStorage)
@@ -122,10 +127,14 @@ function storageChanged(event) {
   if (event.key === settingsKey || event.key === null) restoreSettings()
   if (event.key === storageKey || event.key === null) restore()
 }
-onMounted(() => { phonetic.value = loadPhonetic(() => window.localStorage); controlsOrder.value = loadControlsOrder(() => window.localStorage); restoreSettings(); restore(); ready.value = true; window.addEventListener('storage', storageChanged); window.addEventListener('keydown', keyboard) })
+onMounted(() => { phonetic.value = loadPhonetic(() => window.localStorage); controlsOrder.value = loadControlsOrder(() => window.localStorage); restoreSettings(); restore(); ready.value = true; window.addEventListener('storage', storageChanged); window.addEventListener('keydown', keyboard); window.addEventListener('keyup', releaseRatingKey); window.addEventListener('pointerup', clearRatingPress); window.addEventListener('pointercancel', clearRatingPress); window.addEventListener('blur', clearRatingPress) })
 onUnmounted(() => {
   window.removeEventListener('storage', storageChanged)
   window.removeEventListener('keydown', keyboard)
+  window.removeEventListener('keyup', releaseRatingKey)
+  window.removeEventListener('pointerup', clearRatingPress)
+  window.removeEventListener('pointercancel', clearRatingPress)
+  window.removeEventListener('blur', clearRatingPress)
   document.documentElement.classList.remove('wiki-card-only')
 })
 </script>
@@ -172,13 +181,19 @@ onUnmounted(() => {
           <option :value="0">未習得の全問</option>
         </select>
       </label>
+      <label>開始する問題
+        <select class="start-question" :value="study.startQuestion" :disabled="!selectedCards.length" @change="changeStartQuestion(Number($event.target.value))">
+          <option :value="0">指定なし</option>
+          <option v-for="(_card, index) in selectedCards" :key="index" :value="index + 1">問題{{ index + 1 }}</option>
+        </select>
+      </label>
       <label><input type="checkbox" :checked="study.shuffled" @change="study.setRandom($event.target.checked)">ランダム順</label>
     </fieldset>
     <p v-show="!cardOnly" class="study-note">覚えた問題は出題しません。未習得の問題は繰り返し出題します。覚えきる前でも、次のセットへ進めます。</p>
     <p v-show="!cardOnly" v-if="settingsNotice" class="notice" role="status">{{ settingsNotice }}</p>
     <p v-if="!ready" class="loading" role="status">学習履歴を読み込んでいます。</p>
     <template v-else-if="study.current">
-      <div v-show="!cardOnly" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span class="key-guide">↑ めくる / → ○ / ← × / ↓ 前へ</span></div>
+      <div v-show="!cardOnly" class="position"><span>選択範囲の残り {{ study.remainingCount }} 問</span><span class="key-guide">↓ めくる / → ○ / ← × / ↑ 前へ</span></div>
       <p v-if="study.current.level !== null" class="chunk">チャンクレベル {{ study.current.level }}</p>
       <div v-show="!cardOnly" class="card-preferences">
         <label class="controls-order"><span class="sr-only">ボタンの並び</span>
@@ -197,8 +212,7 @@ onUnmounted(() => {
             <span aria-hidden="true">⛶</span>
           </button>
         </div>
-        <button ref="question" type="button" class="question" :class="{ 'keyboard-flipped': keyboardFlipped }" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
-          @focus="keyboardFlipped = false" @blur="keyboardFlipped = false"
+        <button ref="question" type="button" class="question" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
           @click="flipQuestion">
           <span class="prompt" v-html="study.current.questionHtml" />
         </button>
@@ -207,9 +221,9 @@ onUnmounted(() => {
         </div>
         <div class="controls">
           <template v-for="action in controlsOrder.split('-')" :key="action">
-            <button v-if="action === 'known'" type="button" class="primary" aria-keyshortcuts="ArrowRight" aria-label="覚えた" title="覚えた" @click="rate(true)"><span aria-hidden="true">○</span></button>
-            <button v-else-if="action === 'unknown'" type="button" aria-keyshortcuts="ArrowLeft" aria-label="まだ覚えていない" title="まだ覚えていない" @click="rate(false)"><span aria-hidden="true">×</span></button>
-            <button v-else type="button" class="reveal" aria-keyshortcuts="ArrowUp Space" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
+            <button v-if="action === 'known'" type="button" class="primary" :class="{ 'rating-pressed': pressedRating === 'known' }" @pointerdown.left="pressedRating = 'known'" aria-keyshortcuts="ArrowRight" aria-label="覚えた" title="覚えた" @click="rate(true)"><span aria-hidden="true">○</span></button>
+            <button v-else-if="action === 'unknown'" type="button" :class="{ 'rating-pressed': pressedRating === 'unknown' }" @pointerdown.left="pressedRating = 'unknown'" aria-keyshortcuts="ArrowLeft" aria-label="まだ覚えていない" title="まだ覚えていない" @click="rate(false)"><span aria-hidden="true">×</span></button>
+            <button v-else type="button" class="reveal" aria-keyshortcuts="ArrowDown Space" :aria-expanded="study.revealed" aria-controls="flashcard-answer"
               :aria-label="study.revealed ? '答えを隠す' : '答えを見る'" :title="study.revealed ? '答えを隠す' : '答えを見る'"
               @click="study.revealed = !study.revealed"><span aria-hidden="true">↻</span></button>
           </template>
@@ -284,7 +298,7 @@ button { font: inherit; color: var(--vp-c-text-1); cursor: pointer; border: 1px 
 button:hover:not(:disabled):not(.question) { background: var(--vp-c-bg-soft); }
 button:disabled { opacity: .45; cursor: default; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--vp-c-brand-1); outline-offset: 4px; }
-.question.keyboard-flipped:focus-visible { outline: none; }
+.question:focus-visible { outline: none; box-shadow: none; }
 .question { -webkit-user-select: text; user-select: text; display: block; width: 100%; border: 0; border-radius: 0; padding: 18px 20px; text-align: left; }
 .prompt { display: block; margin: 8px 0 12px; min-height: 0; font-size: clamp(18px, 3vw, 23px); font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; }
 .answer { border-top: 1px solid var(--vp-c-divider); padding: 14px 20px; background: var(--vp-c-bg-alt); overflow-wrap: anywhere; }
@@ -296,6 +310,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .controls button:disabled { pointer-events: none; }
 button.primary { color: white; background: var(--vp-c-brand-1); border-color: var(--vp-c-brand-1); }
 button.primary:hover:not(:disabled) { background: var(--vp-c-brand-2); }
+.controls button, .controls button:hover:not(:disabled) { color: #234c3f; background: #fff; border-color: var(--vp-c-divider); }
+.controls button.rating-pressed:not(:disabled) { background: #DFE4E1; }
 .next-batch { width: 100%; margin-top: 10px; }
 .references { margin-top: 8px; font-size: 14px; }
 .references :deep(a) { color: var(--vp-c-brand-1); text-decoration: underline; }

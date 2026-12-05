@@ -72,6 +72,7 @@ test('shuffle is a permutation; navigation hides answers; reset affects only act
   study.setRandom(true)
   assert.deepEqual([...study.order].sort(), cards.map(c => c.id))
   assert.notDeepEqual(study.order, cards.map(c => c.id))
+  study.move(1)
   study.revealed = true; study.move(-1)
   assert.equal(study.revealed, false)
   study.setRandom(false)

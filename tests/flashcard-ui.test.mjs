@@ -106,11 +106,11 @@ test('card-only mode hides surrounding UI, retains the chunk and card controls, 
   } finally { view.dispose() }
 })
 
-test('shortcuts reveal, navigate and grade unrevealed cards with up to reveal, right for known and left for unknown', async () => {
+test('shortcuts reveal, navigate and grade unrevealed cards with down to reveal, right for known and left for unknown', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
-    assert(view.press('ArrowUp').defaultPrevented)
+    assert(view.press('ArrowDown').defaultPrevented)
     await Vue.nextTick()
     assert(view.byClass('answer'))
     assert.equal(view.press('Enter').defaultPrevented, false)
@@ -127,9 +127,44 @@ test('shortcuts reveal, navigate and grade unrevealed cards with up to reveal, r
     await Vue.nextTick()
     assert.equal(loadHistory(() => view.storage).history['HTML-001'], true)
     assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
-    view.press('ArrowUp')
+    view.press('ArrowDown')
     await Vue.nextTick()
     assert(view.byClass('answer'))
+  } finally { view.dispose() }
+})
+
+
+test('rating feedback lasts only while a rating pointer or arrow key is held', async () => {
+  const view = mount()
+  try {
+    await Vue.nextTick()
+    const known = () => find(view.root, node => node.tag === 'button' && node.props?.['aria-label'] === '覚えた')
+    const unknown = () => find(view.root, node => node.tag === 'button' && node.props?.['aria-label'] === 'まだ覚えていない')
+    known().props.onPointerdown({ button: 0 })
+    await Vue.nextTick()
+    assert(hasClass(known(), 'rating-pressed'))
+    assert.deepEqual(loadHistory(() => view.storage).history, {})
+    view.listeners.get('pointerup')()
+    await Vue.nextTick()
+    assert(!hasClass(known(), 'rating-pressed'))
+    unknown().props.onPointerdown({ button: 0 })
+    await Vue.nextTick()
+    assert(hasClass(unknown(), 'rating-pressed'))
+    view.listeners.get('pointercancel')()
+    await Vue.nextTick()
+    assert(!hasClass(unknown(), 'rating-pressed'))
+    view.press('ArrowRight')
+    await Vue.nextTick()
+    assert(hasClass(known(), 'rating-pressed'))
+    view.listeners.get('keyup')({ key: 'ArrowRight' })
+    await Vue.nextTick()
+    assert(!hasClass(known(), 'rating-pressed'))
+    view.press('ArrowLeft')
+    await Vue.nextTick()
+    assert(hasClass(unknown(), 'rating-pressed'))
+    view.listeners.get('blur')()
+    await Vue.nextTick()
+    assert(!hasClass(unknown(), 'rating-pressed'))
   } finally { view.dispose() }
 })
 
@@ -190,7 +225,7 @@ test('both rating buttons are enabled before revealing and the key guide sits be
     await Vue.nextTick()
     const position = view.byClass('position')
     assert(position.children.includes(view.byClass('key-guide')))
-    assert.equal(view.byClass('key-guide').text, '↑ めくる / → ○ / ← × / ↓ 前へ')
+    assert.equal(view.byClass('key-guide').text, '↓ めくる / → ○ / ← × / ↑ 前へ')
     for (const label of ['まだ覚えていない', '覚えた']) {
       assert.equal(view.byClass('answer'), undefined)
       const control = find(view.root, node => node.tag === 'button' && node.props?.['aria-label'] === label)
@@ -204,7 +239,27 @@ test('both rating buttons are enabled before revealing and the key guide sits be
   } finally { view.dispose() }
 })
 
-test('ArrowDown goes to the previous card, hides its answer and keeps editing keys untouched', async () => {
+
+test('ArrowUp on the first question does not jump to the final question', async () => {
+  const view = mount()
+  try {
+    await Vue.nextTick()
+    view.press('ArrowUp')
+    await Vue.nextTick()
+    assert.equal(view.byClass('question-number').text, '問題1/2')
+    assert.deepEqual(loadHistory(() => view.storage).history, {})
+    view.press('ArrowLeft')
+    await Vue.nextTick()
+    view.press('ArrowUp')
+    await Vue.nextTick()
+    view.press('ArrowUp')
+    await Vue.nextTick()
+    assert.equal(view.byClass('question-number').text, '問題1/2')
+    assert.deepEqual(loadHistory(() => view.storage).history, { 'HTML-001': false })
+  } finally { view.dispose() }
+})
+
+test('ArrowUp goes to the previous card, hides its answer and keeps editing keys untouched', async () => {
   const view = mount()
   try {
     await Vue.nextTick()
@@ -214,10 +269,10 @@ test('ArrowDown goes to the previous card, hides its answer and keeps editing ke
     view.press(' ')
     await Vue.nextTick()
     assert(view.byClass('answer'))
-    assert.equal(view.press('ArrowDown', { target: { closest: () => ({ matches: () => false }) } }).defaultPrevented, false)
+    assert.equal(view.press('ArrowUp', { target: { closest: () => ({ matches: () => false }) } }).defaultPrevented, false)
     await Vue.nextTick()
     assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
-    assert(view.press('ArrowDown').defaultPrevented)
+    assert(view.press('ArrowUp').defaultPrevented)
     await Vue.nextTick()
     assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
     assert.equal(view.byClass('answer'), undefined)
@@ -275,7 +330,7 @@ test('question numbers retain original positions while the denominator excludes 
     view.press('ArrowLeft')
     await Vue.nextTick()
     assert.equal(view.byClass('question-number').text, '問題2/2')
-    view.press('ArrowDown')
+    view.press('ArrowUp')
     await Vue.nextTick()
     view.press('ArrowRight')
     await Vue.nextTick()
@@ -328,7 +383,7 @@ test('back restores a learned question, updates its denominator, saves the redo 
     view.press('ArrowRight')
     await Vue.nextTick()
     assert.equal(view.byClass('question-number').text, '問題2/1')
-    assert(view.press('ArrowDown').defaultPrevented)
+    assert(view.press('ArrowUp').defaultPrevented)
     await Vue.nextTick()
     assert.equal(view.byClass('question-number').text, '問題1/2')
     assert.equal(loadHistory(() => view.storage).history['HTML-001'], false)
@@ -338,7 +393,7 @@ test('back restores a learned question, updates its denominator, saves the redo 
     view.press('ArrowRight')
     await Vue.nextTick()
     assert(view.byClass('empty'))
-    assert(view.press('ArrowDown').defaultPrevented)
+    assert(view.press('ArrowUp').defaultPrevented)
     await Vue.nextTick()
     assert.equal(view.byClass('question-number').text, '問題2/1')
     assert.equal(loadHistory(() => view.storage).history['HTML-001'], true)
@@ -413,4 +468,32 @@ test('selecting question text does not flip it and normal clicks still flip', as
     await Vue.nextTick()
     assert(view.byClass('answer'))
   } finally { view.dispose() }
+})
+
+test('start-question selector changes the displayed original number without writing learning history', async () => {
+  const view = mount()
+  try {
+    await Vue.nextTick()
+    const selector = () => view.byClass('start-question')
+    selector().props.onChange({ target: { value: '2' } })
+    await Vue.nextTick()
+    assert.equal(selector().props.value, 2)
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
+    assert.equal(view.byClass('question-number').text, '問題2/2')
+    assert.equal(view.values.size, 0)
+    view.press('ArrowUp')
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題2')
+    selector().props.onChange({ target: { value: '1' } })
+    await Vue.nextTick()
+    assert.equal(view.byClass('prompt').props.innerHTML, '問題1')
+  } finally { view.dispose() }
+  const known = mount(Component, JSON.stringify({ version: 1, cards: { 'HTML-001': true } }))
+  try {
+    await Vue.nextTick()
+    known.byClass('start-question').props.onChange({ target: { value: '1' } })
+    await Vue.nextTick()
+    assert.equal(known.byClass('prompt').props.innerHTML, '問題2')
+    assert.deepEqual(loadHistory(() => known.storage).history, { 'HTML-001': true })
+  } finally { known.dispose() }
 })

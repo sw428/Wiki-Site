@@ -25,9 +25,9 @@ export function validBatchSize(value) {
 export function createStudy(cards = [], history = {}, random = Math.random, batchSize = defaultBatchSize) {
   const study = {
     cards: [...cards], history: cleanHistory(history), batchSize: validBatchSize(batchSize) ? batchSize : defaultBatchSize,
-    queue: [], batchIds: [], order: [], visited: [], index: 0, revealed: false, shuffled: false,
+    startQuestion: 0, queue: [], batchIds: [], order: [], visited: [], index: 0, revealed: false, shuffled: false,
     get current() { return this.cards.find(c => c.id === this.order[this.index]) || null },
-    get canGoBack() { return this.visited.length > 0 || this.order.length > 0 },
+    get canGoBack() { return this.visited.length > 0 || this.index > 0 },
     get knownCount() { return this.cards.filter(c => this.history[c.id] === true).length },
     get remainingCount() { return this.cards.length - this.knownCount },
     get percent() { return this.cards.length ? Math.round(this.knownCount / this.cards.length * 100) : 0 },
@@ -40,10 +40,13 @@ export function createStudy(cards = [], history = {}, random = Math.random, batc
       this.revealed = false
     },
     startBatch(preferred) {
-      const eligible = this.cards.filter(c => this.history[c.id] !== true).map(c => c.id)
+      const offset = Math.max(0, this.startQuestion - 1)
+      const ordered = [...this.cards.slice(offset), ...this.cards.slice(0, offset)]
+      const eligible = ordered.filter(c => this.history[c.id] !== true).map(c => c.id)
       if (this.shuffled) {
-        for (let i = eligible.length - 1; i > 0; i--) {
-          const j = Math.floor(random() * (i + 1))
+        const first = this.startQuestion ? 1 : 0
+        for (let i = eligible.length - 1; i > first; i--) {
+          const j = first + Math.floor(random() * (i + 1 - first))
           ;[eligible[i], eligible[j]] = [eligible[j], eligible[i]]
         }
       }
@@ -63,7 +66,7 @@ export function createStudy(cards = [], history = {}, random = Math.random, batc
       this.queue = [...this.queue.filter(id => !previous.has(id)), ...this.queue.filter(id => previous.has(id))]
       this.selectBatch()
     },
-    setCards(next) { const current = this.current?.id; this.cards = [...next]; this.startBatch(current) },
+    setCards(next) { const current = this.current?.id; this.cards = [...next]; this.startQuestion = 0; this.startBatch(current) },
     restore(next) { const current = this.current?.id; this.history = cleanHistory(next); this.startBatch(current) },
     setBatchSize(value) {
       if (!validBatchSize(value)) return false
@@ -71,8 +74,15 @@ export function createStudy(cards = [], history = {}, random = Math.random, batc
       this.startBatch()
       return true
     },
+    setStartQuestion(value) {
+      if (!Number.isSafeInteger(value) || value < 0 || value > this.cards.length) return false
+      this.startQuestion = value
+      this.startBatch()
+      return true
+    },
     setRandom(value) { this.shuffled = Boolean(value); this.startBatch() },
     move(step) {
+      if (step < 0 && !this.canGoBack) return false
       if (step < 0 && this.visited.length) {
         const previous = this.visited.pop()
         const changed = this.history[previous] === true

@@ -269,6 +269,29 @@ test('button-order preferences validate all permutations and tolerate unavailabl
   assert.equal(saveControlsOrder(() => ({ setItem() { throw Error('quota') } }), valid[0]), false)
 })
 
+
+test('back stops at the first question without wrapping or changing the answer and history', () => {
+  for (const shuffled of [false, true]) {
+    const study = createStudy(cards.slice(0, 4), { 'JS-002': true }, () => 0)
+    study.setRandom(shuffled)
+    const first = study.current.id
+    study.revealed = true
+    assert.equal(study.canGoBack, false)
+    assert.equal(study.move(-1), false)
+    assert.equal(study.current.id, first)
+    assert.equal(study.revealed, true)
+    assert.deepEqual(study.history, { 'JS-002': true })
+    study.move(1)
+    assert.equal(study.canGoBack, true)
+    study.move(-1)
+    assert.equal(study.current.id, first)
+    assert.equal(study.canGoBack, false)
+    study.move(-1)
+    assert.equal(study.current.id, first)
+    assert.deepEqual(study.history, { 'JS-002': true })
+  }
+})
+
 test('going back restores the last learned card and its remaining count without restoring older saved cards', () => {
   const study = createStudy(cards, { 'JS-002': true }, () => 0, 3)
   remember(study)
@@ -336,4 +359,52 @@ test('phonetic preference defaults on and persists independently of learning his
   const unavailable = () => { throw Error('blocked') }
   assert.equal(loadPhonetic(unavailable), true)
   assert.equal(savePhonetic(unavailable, false), false)
+})
+
+test('starting at any original question skips learned cards and keeps earlier cards for later sets', () => {
+  const history = { 'JS-021': true, 'JS-022': true, 'CSS-001': true }
+  const study = createStudy(cards, history, () => 0, 3)
+  assert.equal(study.setStartQuestion(21), true)
+  assert.deepEqual(study.order, ['JS-023', 'JS-024', 'JS-025'])
+  assert.deepEqual(study.history, history)
+  assert.equal(study.canGoBack, false)
+  study.move(-1)
+  assert.equal(study.current.id, 'JS-023')
+  study.nextBatch()
+  assert.deepEqual(study.order, ['JS-001', 'JS-002', 'JS-003'])
+  study.setStartQuestion(25)
+  assert.deepEqual(study.order, ['JS-025', 'JS-001', 'JS-002'])
+  study.setBatchSize(0)
+  assert.equal(study.current.id, 'JS-025')
+  assert.equal(study.order.length, 23)
+  assert.equal(new Set(study.order).size, 23)
+  assert.deepEqual(study.history, history)
+})
+
+test('start selection validates boundaries, anchors shuffled sets and resets for a different scope', () => {
+  const study = createStudy(cards, { 'JS-024': true }, () => 0, 3)
+  study.setStartQuestion(24)
+  const before = [...study.order]
+  for (const invalid of [-1, 26, 1.5, NaN, Infinity, '3']) {
+    assert.equal(study.setStartQuestion(invalid), false)
+    assert.deepEqual(study.order, before)
+  }
+  study.setRandom(true)
+  assert.equal(study.current.id, 'JS-025')
+  assert.equal(new Set(study.order).size, 3)
+  assert(!study.order.includes('JS-024'))
+  study.setRandom(false)
+  study.setCards(cards.slice(0, 2))
+  assert.equal(study.startQuestion, 0)
+  assert.equal(study.current.id, 'JS-001')
+  study.setStartQuestion(2)
+  assert.equal(study.current.id, 'JS-002')
+  study.setStartQuestion(0)
+  assert.equal(study.current.id, 'JS-001')
+  const empty = createStudy([])
+  assert.equal(empty.setStartQuestion(1), false)
+  assert.equal(empty.setStartQuestion(0), true)
+  const learned = createStudy(cards, Object.fromEntries(cards.map(card => [card.id, true])))
+  assert.equal(learned.setStartQuestion(25), true)
+  assert.equal(learned.current, null)
 })
